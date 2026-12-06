@@ -54,6 +54,7 @@
     n.log = g.log;
     n.hit = false;
     n.bounce = null;
+    n.progress = false;
     return n;
   }
 
@@ -144,6 +145,7 @@
       n.hand[c].splice(i, 1);
       u.cls = a.card;
       n.classy = true;
+      n.progress = true;                                  // a class is progress: the fifty-move count starts over
       if (K.onGain) K.onGain(n, u);
     } else if (a.type === 'swap') {
       n.hand[c].splice(n.hand[c].indexOf(a.card), 1);
@@ -160,7 +162,7 @@
   function endTurn(g, n) {
     const s = g.s;
     n.s = Object.assign({}, n.s, { board: n.s.board === s.board ? s.board.slice() : n.s.board, turn: other(s.turn),
-      flags: Object.assign({}, n.s.flags, { ep: -1 }), halfmove: n.hit ? 0 : s.halfmove + 1, fullmove: s.fullmove + (s.turn === 'b' ? 1 : 0) });
+      flags: Object.assign({}, n.s.flags, { ep: -1 }), halfmove: n.hit || n.progress ? 0 : s.halfmove + 1, fullmove: s.fullmove + (s.turn === 'b' ? 1 : 0) });
     n.quiet = n.hit ? 0 : g.quiet + 1;
     quietDraw(n);
   }
@@ -209,6 +211,17 @@
     if (g.hand[c].length < 4) g.hand[c].push(k);
   }
 
+  /* ---------- repetition key: the board plus everything Advanced adds (classes, statuses, used abilities, hands) ---------- */
+  function key(g) {
+    let k = C.positionKey(g.V, g.s);
+    for (let sq = 0; sq < g.V.size; sq++) {
+      const u = unitAt(g, sq);
+      if (u && (u.cls || u.kills)) k += `|${sq}:${u.cls || ""}:${JSON.stringify(u.st)}:${u.kills}`;
+    }
+    k += "|" + Object.keys(g.used).sort().join(",") + "|" + g.hand.w.join(",") + "|" + g.hand.b.join(",") + "|" + g.crown.w + "," + g.crown.b;
+    return k;
+  }
+
   /* ---------- outcome: only checkmate of the crown ends it; draws as classic ---------- */
   function outcome(g, history) {
     const c = g.s.turn;
@@ -219,5 +232,5 @@
   }
 
   Object.assign(Adv, { create, spawn, clone, unitAt, sqOf, innocent, irredeemable, crownSq, inCheck, pseudo, legalMoves,
-    applyMove, strike, capture, act, actions, endTurn, syncBoard, deal, drawCard, outcome });
+    applyMove, strike, capture, act, key, actions, endTurn, syncBoard, deal, drawCard, outcome });
 })(window);

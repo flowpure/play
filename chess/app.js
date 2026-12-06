@@ -1321,10 +1321,11 @@
     let hit = approach, bomb = null;
     const pc0 = mover && mover.el.firstElementChild;
     const hole = level === 10;                     // 10×: the bomb implodes into a black hole
-    if (mover && capture && level >= 4) { bomb = bomber(pc0, dir, approach, dragged); hit = bomb.boom + (hole ? PULL : 0); }
-    else if (mover && capture && level === 3) hit = torch(pc0, dir, approach, dragged);
-    else if (mover && capture && level === 2) hit = slam(pc0, approach, dragged);
-    else if (mover && capture) hit = kick(pc0, dir, approach, dragged);
+    const skill = !!(move && move.kind === 'shot');   // an ability's own hit always wins over the combo effects
+    if (mover && capture && !skill && level >= 4) { bomb = bomber(pc0, dir, approach, dragged); hit = bomb.boom + (hole ? PULL : 0); }
+    else if (mover && capture && !skill && level === 3) hit = torch(pc0, dir, approach, dragged);
+    else if (mover && capture && !skill && level === 2) hit = slam(pc0, approach, dragged);
+    else if (mover && capture && !skill) hit = kick(pc0, dir, approach, dragged);
     else if (mover && dragged) setDown(mover.el.firstElementChild);
     else if (mover) glide(mover.el.firstElementChild, T);
     if (mover) setTimeout(() => { mover.el.style.transitionDuration = ''; }, T + 40);
@@ -1339,8 +1340,8 @@
       const tail = (level >= 3 ? 1450 : 950) + (level >= 6 ? 300 : 0) + (level === 8 ? 300 : 0) + (level === 10 ? 700 : 0);
       busyUntil = Math.max(busyUntil, Date.now() + hit + tail);
       crit(move, capSq, level, hit, lastScore === null ? 0 : lastScore, material(shown().state.board));
-      if (level === 2) splash(capSq, hit);
-      if (level === 3) sprayFx(capSq, dir, approach);
+      if (!skill && level === 2) splash(capSq, hit);
+      if (!skill && level === 3) sprayFx(capSq, dir, approach);
       if (bomb) bombFx(capSq, dir, bomb);
       if (bomb && hole) blackHole(capSq, dir, bomb.boom, mover);
       else if (bomb) explode(capSq, dir, hit, mover, Math.min(level - 4, 5));
@@ -2124,8 +2125,14 @@
     Strike: 'An attack that would capture.',
     Ballistics: 'Captures from a distance without moving. Counts as a normal capture.',
     Royal: 'The piece that carries the crown. Checkmate it to win. Abilities never hit it.',
+    Vortex: 'Where irredeemable pieces and sacrificed trophies go. Nothing returns.',
     Trophy: 'An enemy piece you captured. Trophies pay for resurrections.',
+    Irredeemable: 'Captured 2 or more pieces, or lost its soul. Can never be sacrificed or brought back: if captured, it goes to the Vortex.',
+    Capture: 'Every capture counts. A second one makes a piece Irredeemable.',
+    Guarding: 'The Fortress stands still and closes the 8 squares around it.',
+    Status: 'A condition on a piece. Statuses stack and are lost when the piece dies.',
   };
+  const STATUS_LINE = { Irredeemable: 'Irredeemable: goes to the {Vortex} if captured.', '# capture': 'Has made one capture. One more makes it Irredeemable.', Enchanted: 'Ignores all {Effects}.' };
   const term = (w) => (TERMS[w] ? w : TERMS[w.replace(/s$/, '')] ? w.replace(/s$/, '') : null);
   const rich = (s) => s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\{(\w+)\}/g, '<em class="kw">$1</em>');
   const termsIn = (lines, keys) => [...new Set(keys.concat(lines.flatMap((l) => [...l.matchAll(/\{(\w+)\}/g)].map((m) => m[1]))).map(term).filter(Boolean))];
@@ -2159,9 +2166,17 @@
     let card = '', terms = [], state = '';
     const ofCard = (k, side) => { const K = ADV.classes[k]; card = `<div class="card ink-${CARD_C[cardType(k)]}">${cardFace(k, side)}</div>`; terms = termsIn(K.card.lines, K.card.keys); };
     const ofUnit = (u) => {
-      if (!u || !u.cls || u.where !== 'board') return;
-      ofCard(u.cls, u.c);
-      state = stateOf(u, adv);
+      if (!u || u.where !== 'board') return;
+      const st = statusOf(u, adv);
+      if (!u.cls && !st.length) return;
+      if (u.cls) ofCard(u.cls, u.c);
+      else {                                                         // no class, but something to know: a plain card of its statuses
+        card = `<div class="card plain">${face(u.c, u.t, PNAME[u.t], 'No class', st.map(([, w]) => STATUS_LINE[w.replace(/^\d+ /, '# ')] || w), ['Status'])}</div>`;
+        terms = [];
+      }
+      state = (u.c === G.player ? 'Yours' : 'Opponent');
+      if (st.length) state += `</p><p class="marks">${st.map(([s, w]) => `<span><i>${s}</i>${w}</span>`).join('')}`;
+      terms = [...new Set(terms.concat(st.map(([, w]) => term(w.split(' ').pop().replace(/^capture$/, 'Capture'))).filter(Boolean)))];
       if (pick && pick.unit === u.id && live()) {                 // its ability is open: say what the tap will do
         const s = actSpec(u, pick.ab);
         state += `</p><p class="doing"><b>${s.name}</b> ${s.lines[0]}`;
@@ -2191,7 +2206,7 @@
   if (ADV) wrap.appendChild(tagEl);
   let hoverWant = null, hoverTimer = 0, chipK = null;
   function showTag(sq) {
-    const u = sq >= 0 ? ADV.unitAt(shown().adv, sq) : null, list = u && u.cls ? statusOf(u, shown().adv) : [];
+    const u = sq >= 0 ? ADV.unitAt(shown().adv, sq) : null, list = u ? statusOf(u, shown().adv) : [];
     clearTimeout(hoverTimer);
     tagEl.classList.remove('clear');
     if (!list.length || drag) { tagEl.hidden = true; return; }
@@ -2206,7 +2221,7 @@
   }
   wrap.addEventListener('pointermove', (e) => {
     if (!ADV || !G) return;
-    const sq = sqAt(e.clientX, e.clientY), u = sq >= 0 ? ADV.unitAt(shown().adv, sq) : null, id = u && u.cls ? u.id : null;
+    const sq = sqAt(e.clientX, e.clientY), u = sq >= 0 ? ADV.unitAt(shown().adv, sq) : null, id = u && statusOf(u, shown().adv).length ? u.id : null;
     if (id === hoverWant) return;
     hoverWant = id;
     showTag(id === null ? -1 : sq);
@@ -2238,7 +2253,7 @@
     if (fanEl.dataset.h !== html) { fanEl.dataset.h = html; fanEl.innerHTML = html; fanEl.style.setProperty('--n', n); hot(-1); }
     fanEl.classList.toggle('off', !can);
     fanEl.classList.toggle('picking', !!pick);
-    const chips = adv.hand[foe].map((k) => `<span class="chip ink-${CARD_C[cardType(k)]}" data-k="${k}">${pieceImg(foe + (ADV.classes[k].icon || cardType(k)))}<b>${ADV.classes[k].name}</b></span>`).join('');
+    const chips = adv.hand[foe].map((k) => `<span class="chip ink-${CARD_C[cardType(k)]}${chipPin === k ? ' on' : ''}" data-k="${k}">${pieceImg(foe + (ADV.classes[k].icon || cardType(k)))}<b>${ADV.classes[k].name}</b></span>`).join('');
     if (foeEl.dataset.h !== chips) { foeEl.dataset.h = chips; foeEl.innerHTML = chips; }
     renderInspect();
   }
@@ -2274,9 +2289,25 @@
     hot(-1);                                         // the picked card drops back into the fan; the inspector shows it in full
     refresh();
   });
-  // the opponent's open hand: chips above the board; pointing at one shows its card in the inspector
+  // the opponent's open hand: pointing at a chip previews its card; a click pins it until you click it again or elsewhere
+  let chipPin = null;
   foeEl.addEventListener('pointerover', (e) => { const c = e.target.closest('.chip'); if (c && chipK !== c.dataset.k) { chipK = c.dataset.k; renderInspect(); } });
-  foeEl.addEventListener('pointerleave', () => { chipK = null; renderInspect(); });
+  foeEl.addEventListener('pointerleave', () => { chipK = chipPin; renderInspect(); });
+  foeEl.addEventListener('click', (e) => {
+    const c = e.target.closest('.chip');
+    if (!c) return;
+    e.stopPropagation();
+    chipPin = chipPin === c.dataset.k ? null : c.dataset.k;
+    chipK = chipPin || c.dataset.k;
+    foeEl.querySelectorAll('.chip').forEach((x) => x.classList.toggle('on', x.dataset.k === chipPin));
+    renderInspect();
+  });
+  addEventListener('click', (e) => {
+    if (!chipPin || (e.target.closest && e.target.closest('.foehand, .inspect'))) return;
+    chipPin = chipK = null;
+    foeEl.querySelectorAll('.chip.on').forEach((x) => x.classList.remove('on'));
+    renderInspect();
+  });
 
   /* the Graveyard at each corner sticker: own dead pieces on a light tile (readable for black, and in dark mode); Vortex apart.
      Tapping it opens the full overview beside the board. */
@@ -2488,7 +2519,7 @@
     const s = Core.parseFen(V, V.startFen);
     const adv = ADV ? ADV.deal(ADV.create(V, V.startFen)) : null;
     if (adv && /[?&]try\b/.test(location.search)) { adv.hand.w = ['Archess', 'Unicorn', 'Fortress']; adv.hand.b = adv.hand.w.slice(); }   // test hand
-    G = { state: s, keys: [Core.positionKey(V, s)], legal: adv ? ADV.legalMoves(adv) : Core.legalMoves(V, s), moves: [], snaps: [], view: 0,
+    G = { state: s, keys: [adv ? ADV.key(adv) : Core.positionKey(V, s)], legal: adv ? ADV.legalMoves(adv) : Core.legalMoves(V, s), moves: [], snaps: [], view: 0,
           player: color, thinking: false, over: null, last: null, takebacks: 3, justTookBack: false, combos: null,
           token: 0, fresh: false, bannerOff: false, adv, acts: [] };
     pick = null;
@@ -2524,7 +2555,7 @@
   function settle(next, m) {
     if (ADV) { G.adv = next; G.state = next.s; G.legal = ADV.legalMoves(next); }
     else { G.state = next; G.legal = Core.legalMoves(V, next); }
-    G.keys.push(Core.positionKey(V, G.state));
+    G.keys.push(ADV ? ADV.key(G.adv) : Core.positionKey(V, G.state));   // advanced: classes, statuses and hands count too
     G.last = m;
     G.view = G.moves.length; // a new move always brings you back to the live board
     G.fresh = true;
@@ -2668,7 +2699,7 @@
     } else {
       // an opponent's piece you can't take (or nothing selected) shakes its head; a classed one shows its card
       if (p && p[0] !== G.player && els.get(sq)) shake(els.get(sq).el.firstElementChild);
-      if (ADV) { const u = ADV.unitAt(G.adv, sq); inspectSq = u && u.cls && u.c !== G.player ? sq : -1; }
+      if (ADV) { const u = ADV.unitAt(G.adv, sq); inspectSq = u && u.c !== G.player && (u.cls || statusOf(u, G.adv).length) ? sq : -1; }
       selected = -1;
       aimSq = -1;
       renderSquares();

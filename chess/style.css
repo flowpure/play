@@ -931,3 +931,47 @@ body.coaching .nav { position: relative; z-index: 51; }
   .stage { gap: 12px; }
   .side { margin-top: 0; }
 }
+
+/* ---------- details left or right: the side panel moves with them, so nothing is ever cut off ---------- */
+@media (min-width: 761px) {
+  [data-details="left"].adv .stage { flex-direction: row-reverse; }
+  [data-details="left"] .inspect { left: auto; right: calc(100% + 21px + var(--fw) * 2); }
+  .inspect { left: calc(100% + 21px + var(--fw) * 2); }
+  /* as tall as the board with its frame, scrolls when a card has a lot to say */
+  .inspect { top: calc(var(--fw) * -1); height: calc(100% + var(--fw) * 2); width: clamp(216px, calc(var(--bw) * .382), 260px); overflow-y: auto; overscroll-behavior: contain; }
+}
+.inspect .marks { align-self: stretch; display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin-top: -4px; }
+.inspect .marks span { display: inline-flex; gap: 4px; padding: 4px 8px 5px; border-radius: 7px; background: #141416; color: #f4f4f6; font: 800 italic 11px/1 var(--sans); }
+.inspect .marks i { font-style: normal; color: #ffd60a; }
+[data-theme="dark"] .inspect .marks span { background: #f4f4f6; color: #141416; }
+[data-theme="dark"] .inspect .marks i { color: #d9650a; }
+.card.plain { --c: #c6c6ce; }
+.foehand .chip { cursor: pointer; transition: transform .2s var(--spring); }
+.foehand .chip:hover { transform: rotate(0deg) translateY(-2px); }
+.foehand .chip.on { transform: rotate(0deg) translateY(-3px); box-shadow: 0 0 0 var(--line) #141416, 0 0 0 calc(var(--line) * 2.6) #ffd60a, 0 var(--cut) 0 calc(var(--line) * 2.6) rgba(0, 0, 0, .22); }
+
+/* the move browser sits apart from take back / resign, which act at once */
+.side .nav { margin-bottom: 10px; }
+.side .actions { padding-top: 12px; border-top: 2px dashed var(--e2); }
+
+/* graveyard: clearly a button: it lifts, gets a ring and a label on hover */
+.tally .grave { position: absolute; }
+.tally .grave::after {
+  content: "Graveyard"; position: absolute; top: 50%; transform: translate(0, -50%) scale(.9); opacity: 0; white-space: nowrap; pointer-events: none;
+  padding: .3em .6em .35em; border-radius: .45em; background: #141416; color: #f4f4f6; font: 800 italic .62em/1 var(--sans); transition: opacity .18s, transform .18s var(--spring);
+}
+.tally.me .grave::after { left: calc(100% + .4em); }
+.tally.foe .grave::after { right: calc(100% + .4em); }
+.tally .grave:hover::after, .tally .grave:focus-visible::after { opacity: 1; transform: translate(0, -50%) scale(1); }
+.tally .grave:hover, .tally .grave.open { transform: translateY(-2px) scale(1.08); box-shadow: 0 0 0 2px #ffd60a; background: var(--e1); }
+
+/* graveyard panel: sections apart, divided, items breathe */
+.gpanel { gap: 0; }
+.gpanel h3 { margin-bottom: 12px; }
+.gpanel section { padding: 12px 0; border-top: 2px dashed var(--e2); }
+.gpanel section:first-of-type { border-top: 0; padding-top: 0; }
+.gpanel h4 { margin-bottom: 9px; }
+.glist { gap: 7px; }
+.glist li { padding: 3px 0; }
+.gsum { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--e2); }
+.gfoot { margin-top: 6px; }
