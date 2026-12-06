@@ -20,3 +20,4 @@ Small browser games. Plain HTML/CSS/JS, no build step, hosted on GitHub Pages.
 - Pieces: based on the Cburnett set by Colin M.L. Burnett (Wikimedia Commons, GPLv2+ / BSD / GFDL), refined for this game.
 
 Credits are also shown at the bottom of the chess page.
+
