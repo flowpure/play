@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chess preview</title>
+<style>
+  :root { --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #f5f5f7; color: #1d1d1f; font: 14px/1.45 var(--sans); -webkit-font-smoothing: antialiased; padding: 40px 24px 96px; }
+  main { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 48px; }
+  h1 { font-size: 28px; letter-spacing: -.035em; }
+  h2 { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: #86868b; margin-bottom: 14px; }
+  .note { color: #86868b; margin-top: 4px; }
+  .row { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+  figure { display: flex; flex-direction: column; gap: 8px; }
+  figcaption { font-weight: 600; letter-spacing: -.01em; display: flex; justify-content: space-between; align-items: center; }
+  figcaption button { font: 600 12px/1 var(--sans); border: 0; background: rgba(0, 0, 0, .06); padding: 7px 10px; border-radius: 8px; cursor: pointer; }
+  figcaption button:hover { background: rgba(0, 0, 0, .1); }
+  iframe { width: 100%; aspect-ratio: 1 / 1.1; border: 0; border-radius: 16px; background: #f5f5f7; }
+
+  /* pieces */
+  .set { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-radius: 16px; overflow: hidden; }
+  .set div { aspect-ratio: 1; display: grid; place-items: center; }
+  .set div:nth-child(12n+1), .set div:nth-child(12n+3), .set div:nth-child(12n+5),
+  .set div:nth-child(12n+8), .set div:nth-child(12n+10), .set div:nth-child(12n+12) { background: #f0f0f3; }
+  .set div:nth-child(12n+2), .set div:nth-child(12n+4), .set div:nth-child(12n+6),
+  .set div:nth-child(12n+7), .set div:nth-child(12n+9), .set div:nth-child(12n+11) { background: #c6c6ce; }
+  .set.dark div:nth-child(12n+1), .set.dark div:nth-child(12n+3), .set.dark div:nth-child(12n+5),
+  .set.dark div:nth-child(12n+8), .set.dark div:nth-child(12n+10), .set.dark div:nth-child(12n+12) { background: #9a9aa2; }
+  .set.dark div:nth-child(12n+2), .set.dark div:nth-child(12n+4), .set.dark div:nth-child(12n+6),
+  .set.dark div:nth-child(12n+7), .set.dark div:nth-child(12n+9), .set.dark div:nth-child(12n+11) { background: #6a6a72; }
+  .set img { width: 100%; height: 100%; }
+  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+
+  .knights { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .knights .set { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .knights .set div:nth-child(1), .knights .set div:nth-child(4) { background: #f0f0f3; }
+  .knights .set div:nth-child(2), .knights .set div:nth-child(3) { background: #c6c6ce; }
+  .knights .small { margin-top: 8px; }
+  .knights .small div { aspect-ratio: auto; height: 60px; }
+  .knights .small img { width: 52px; height: 52px; }
+  @media (max-width: 760px) { .two, .knights { grid-template-columns: minmax(0, 1fr); } .set { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Preview</h1>
+    <p class="note">Everything visual that's slow to reach in a real game. Each board below is the real game, scripted.</p>
+  </header>
+
+  <section>
+    <h2>Combos · levels 1–4</h2>
+    <p class="note" style="margin:-6px 0 14px">New rule: each side has its own combo. Quiet moves only pause it; it breaks when the opponent captures twice in a row. A rook eats along rank 4 while the black king shuffles: kick · slam + blue ink · spray-can torch · ink bomb.</p>
+    <div class="row">
+      <figure><figcaption>Light · loops</figcaption><iframe src="index.html?demo=combo" title="Combo"></iframe></figure>
+      <figure><figcaption>Dark · loops</figcaption><iframe src="index.html?demo=combo&theme=dark" title="Combo dark"></iframe></figure>
+      <figure><figcaption>Take back mid-burn · loops</figcaption><iframe src="index.html?demo=rewind" title="Rewind"></iframe></figure>
+    </div>
+    <h2 style="margin-top:28px">Levels 1–10 · one rook, ten captures</h2>
+    <p class="note" style="margin:-6px 0 14px">5 burning number · 6 comic freeze-frame · 7 ink rain · 8 wider blast + burial (RIP stone stays as a scar) · 9 page shake + colour drift · 10 black hole + CERTIFIED MENACE.</p>
+    <div class="row">
+      <figure><figcaption>Light · loops</figcaption><iframe src="index.html?demo=menace" title="Menace"></iframe></figure>
+      <figure><figcaption>Dark · loops</figcaption><iframe src="index.html?demo=menace&theme=dark" title="Menace dark"></iframe></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>Knight · original → v2 → v3 (now in the game)</h2>
+    <div class="knights">
+      <figure><figcaption>Original</figcaption>
+        <div class="set"><div><img src="pieces/original/wN.svg" alt=""></div><div><img src="pieces/original/bN.svg" alt=""></div><div><img src="pieces/original/bN.svg" alt=""></div><div><img src="pieces/original/wN.svg" alt=""></div></div>
+        <div class="set small"><div><img src="pieces/original/wN.svg" alt=""></div><div><img src="pieces/original/bN.svg" alt=""></div></div>
+      </figure>
+      <figure><figcaption>v2</figcaption>
+        <div class="set"><div><img src="pieces/original/wN-v2.svg" alt=""></div><div><img src="pieces/original/bN-v2.svg" alt=""></div><div><img src="pieces/original/bN-v2.svg" alt=""></div><div><img src="pieces/original/wN-v2.svg" alt=""></div></div>
+        <div class="set small"><div><img src="pieces/original/wN-v2.svg" alt=""></div><div><img src="pieces/original/bN-v2.svg" alt=""></div></div>
+      </figure>
+      <figure><figcaption>v3</figcaption>
+        <div class="set"><div><img src="pieces/wN.svg" alt=""></div><div><img src="pieces/bN.svg" alt=""></div><div><img src="pieces/bN.svg" alt=""></div><div><img src="pieces/wN.svg" alt=""></div></div>
+        <div class="set small"><div><img src="pieces/wN.svg" alt=""></div><div><img src="pieces/bN.svg" alt=""></div></div>
+      </figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>All pieces · original vs refined</h2>
+    <div class="two">
+      <figure><figcaption>Original</figcaption><div class="set" id="setOrig"></div></figure>
+      <figure><figcaption>Refined (in the game)</figcaption><div class="set" id="setNew"></div></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>All pieces</h2>
+    <div class="two">
+      <div class="set" id="setLight"></div>
+      <div class="set dark" id="setDark"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>End of game</h2>
+    <div class="row">
+      <figure><figcaption>Win <button data-reload>Replay</button></figcaption><iframe src="index.html?demo=win" title="Win"></iframe></figure>
+      <figure><figcaption>Loss <button data-reload>Replay</button></figcaption><iframe src="index.html?demo=loss" title="Loss"></iframe></figure>
+      <figure><figcaption>Resign <button data-reload>Replay</button></figcaption><iframe src="index.html?demo=resign" title="Resign"></iframe></figure>
+      <figure><figcaption>Draw <button data-reload>Replay</button></figcaption><iframe src="index.html?demo=draw" title="Draw"></iframe></figure>
+      <figure><figcaption>Review the game <button data-reload>Replay</button></figcaption><iframe src="index.html?demo=review" title="Review"></iframe></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>Move dots + capturable pieces (e4 selected)</h2>
+    <div class="row">
+      <figure><figcaption>Light · hover d5 or a dot</figcaption><iframe src="index.html?demo=hints" title="Hints"></iframe></figure>
+      <figure><figcaption>Dark</figcaption><iframe src="index.html?demo=hints&theme=dark" title="Hints dark"></iframe></figure>
+      <figure><figcaption>As black · white piece pulsing</figcaption><iframe src="index.html?demo=hintsb" title="Hints black"></iframe></figure>
+      <figure><figcaption>En passant · ring on d6, d5 pulsing</figcaption><iframe src="index.html?demo=ep" title="En passant"></iframe></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>Moves</h2>
+    <div class="row">
+      <figure><figcaption>Lift · float · set down · loops</figcaption><iframe src="index.html?demo=glide" title="Glide"></iframe></figure>
+      <figure><figcaption>Capture · loops</figcaption><iframe src="index.html?demo=capture" title="Capture"></iframe></figure>
+      <figure><figcaption>Capture · dark</figcaption><iframe src="index.html?demo=capture&theme=dark" title="Capture dark"></iframe></figure>
+      <figure><figcaption>Last move <button data-reload>Replay</button></figcaption><iframe src="index.html?demo=last" title="Last move"></iframe></figure>
+      <figure><figcaption>Last move · dark <button data-reload>Replay</button></figcaption><iframe src="index.html?demo=last&theme=dark" title="Last move dark"></iframe></figure>
+    </div>
+  </section>
+</main>
+<script>
+  const order = ['K', 'Q', 'R', 'B', 'N', 'P'];
+  for (const id of ['setLight', 'setDark', 'setNew']) {
+    document.getElementById(id).innerHTML = ['w', 'b'].map((c) => order.map((t) => `<div><img src="pieces/${c}${t}.svg" alt=""></div>`).join('')).join('');
+  }
+  document.getElementById('setOrig').innerHTML = ['w', 'b'].map((c) => order.map((t) => `<div><img src="pieces/original/${c}${t}.svg" alt=""></div>`).join('')).join('');
+  document.querySelectorAll('[data-reload]').forEach((b) => b.addEventListener('click', () => {
+    const f = b.closest('figure').querySelector('iframe');
+    f.src = f.src;
+  }));
+</script>
+</body>
+</html>
