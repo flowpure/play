@@ -28,6 +28,22 @@
   let elo = +store.get('elo') || 1200;
 
   const boardEl = $('board'), layerEl = $('pieces'), wrap = $('wrap');
+  // coordinates live in the board's ink frame, light on dark
+  const frameEl = document.createElement('div');
+  frameEl.className = 'frame';
+  frameEl.setAttribute('aria-hidden', 'true');
+  wrap.insertBefore(frameEl, wrap.firstChild);
+  let frameKey = '';
+  function renderFrame() {
+    const key = String(flipped);
+    if (key === frameKey) return;
+    frameKey = key;
+    let h = '';
+    for (let x = 0; x < V.width; x++) { const [c] = cellPos(V.sq(x, 0)); h += `<i class="f" style="left:${((c + 0.5) / V.width) * 100}%">${V.files[x]}</i>`; }
+    for (let y = 0; y < V.height; y++) { const [, r] = cellPos(V.sq(0, y)); h += `<i class="r" style="top:${((r + 0.5) / V.height) * 100}%">${y + 1}</i>`; }
+    frameEl.innerHTML = h;
+  }
+
   const els = new Map(); // square -> { el, p }
 
   /* the position on screen: live, or a point in the game you're browsing */
@@ -107,6 +123,7 @@
     renderAim();
     renderGraves();
     renderInspect();
+    renderFrame();
   }
 
   function setAim(sq) {
@@ -1525,7 +1542,7 @@
     if (mine) h += `<span>Material <em>${d > 0 ? '+' + d : d < 0 ? '−' + -d : '0'}</em> ${d > 0 ? 'you’re ahead' : d < 0 ? 'you’re behind' : 'even'}</span>`;
     h += n >= 2
       ? `<span>Combo <em>×${n}</em> ${strikes === 1 ? 'one more enemy capture breaks it' : 'captures in a row'}</span>`
-      : `<span>Combo: capture to start one</span>`;
+      : `<span>${mine ? 'Combo: capture to start one' : 'No combo yet'}</span>`;
     const turn = mine ? live() && !G.over && !G.thinking && moved() : live() && !G.over && G.thinking;
     if (turn) h += `<span class="t">${mine ? 'Your move' : 'Thinking…'}</span>`;
     if (ADV) h += graveTip(side);
@@ -1571,7 +1588,7 @@
     let status = '';
     if (!live()) status = `Move ${G.view} of ${G.moves.length}`;
     else if (G.over) status = G.over.reason === 'resignation' ? 'Resigned' : G.over.result === '1/2-1/2' ? 'Draw' : 'Checkmate';
-    else if (!G.thinking) status = pick ? (pick.kind === 'shoot' ? 'Pick a target' : pick.kind === 'card' ? 'Pick a piece' : 'Tap it to confirm') : checked(G.state, G.adv) && G.state.turn === G.player ? 'Check' : moved() ? 'Your move' : '';
+    else if (!G.thinking) status = pick ? (pick.kind === 'shoot' ? 'Pick a target' : pick.kind === 'card' ? 'Pick a piece' : 'Tap the ring to switch') : checked(G.state, G.adv) && G.state.turn === G.player ? 'Check' : moved() ? 'Your move' : '';
     btn.textContent = G.over ? 'New game' : moved() ? 'Resign' : G.player === 'w' ? 'Play as black' : 'Play as white';
     btn.disabled = !G.over && G.thinking && moved();
     $('status').textContent = live() && !G.over ? '' : status;          // the bar only speaks when browsing or when it's over
@@ -1882,20 +1899,49 @@
     if (!ADV || !pick || !live()) return out;
     if (pick.kind === 'card') { for (const a of G.acts) if (a.type === 'card' && a.card === pick.card) out.set(ADV.sqOf(G.adv, a.unit), false); }
     else if (pick.kind === 'shoot') for (const a of pick.acts) out.set(a.target, true);
-    else out.set(ADV.sqOf(G.adv, pick.unit), false);
     return out;
   }
-  // tapping the board while picking: the right square plays it, anything else cancels
+  // the 8 squares around a square (the Fortress ring)
+  function ringOf(sq) {
+    const out = [];
+    for (const [dx, dy] of Chess.vocab.ALL) { const x = V.x(sq) + dx, y = V.y(sq) + dy; if (V.inside(x, y)) out.push(V.sq(x, y)); }
+    return out;
+  }
+  // tapping the board while picking a card: the right piece plays it, anything else cancels
   function pickAt(sq) {
-    let a = null;
-    if (sq >= 0) {
-      if (pick.kind === 'card') a = G.acts.find((x) => x.type === 'card' && x.card === pick.card && ADV.sqOf(G.adv, x.unit) === sq);
-      else if (pick.kind === 'shoot') a = pick.acts.find((x) => x.target === sq);
-      else if (ADV.sqOf(G.adv, pick.unit) === sq) a = pick.act;
-    }
+    const a = sq >= 0 ? G.acts.find((x) => x.type === 'card' && x.card === pick.card && ADV.sqOf(G.adv, x.unit) === sq) : null;
     if (a) return commitAct(a);
     pick = null;
     refresh();
+  }
+
+  /* abilities: 1st tap selects (moves), 2nd tap opens the first ability, every further tap the next one, then deselects */
+  const abilitiesOf = (u) => [...new Set(G.acts.filter((a) => a.type === 'ability' && a.unit === u.id).map((a) => a.ab))];
+  function openAbility(u, ab) {
+    const acts = G.acts.filter((a) => a.type === 'ability' && a.unit === u.id && a.ab === ab);
+    pick = ab === 'shoot' ? { kind: 'shoot', unit: u.id, ab, acts } : { kind: 'ability', unit: u.id, ab, act: acts[0] };
+    aimHover = -1;
+    aimSq = -1;
+  }
+  // a tap on the selected piece itself; returns true when it was handled here
+  function cycleAbility(sq) {
+    if (!ADV || selected !== sq) return false;
+    const u = ADV.unitAt(G.adv, sq), abs = u && u.cls ? abilitiesOf(u) : [];
+    if (!abs.length) return false;
+    const i = pick && pick.unit === u.id ? abs.indexOf(pick.ab) + 1 : 0;
+    if (i < abs.length) openAbility(u, abs[i]);
+    else { pick = null; selected = -1; }
+    refresh();
+    return true;
+  }
+  // a tap anywhere else while an ability is open: a target fires it, anything else closes it
+  function abilityAt(sq) {
+    let a = null;
+    if (sq >= 0 && pick.kind === 'shoot') a = pick.acts.find((x) => x.target === sq);
+    else if (sq >= 0 && ringOf(ADV.sqOf(G.adv, pick.unit)).includes(sq)) a = pick.act;   // Fortress: tap the ring to switch
+    if (a) { commitAct(a); return true; }
+    pick = null;
+    return false;
   }
 
   /* looks: a class changes the piece itself. Image and change live in one element, so they scale, tilt and hop together.
@@ -1905,28 +1951,51 @@
   const shape = (d, fill) => `<path d="${d}" fill="${fill}" stroke="${INKC}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`;
   const halo = (cls) => `<g class="halo${cls}"><ellipse cx="22.6" cy="5.4" rx="5.4" ry="1.65" transform="rotate(15 22.6 5.4)" fill="none" stroke="${INKC}" stroke-width="3.5"/>`
     + `<ellipse cx="22.6" cy="5.4" rx="5.4" ry="1.65" transform="rotate(15 22.6 5.4)" fill="none" stroke="#ffd60a" stroke-width="1.5"/></g>`;
-  // the bow on the Archess's back: woven pink wood, a leather grip in the middle, the string behind her
-  const BOW = 'M31 1.2 Q-5 -5 1.2 31';
+  // the bow on the Archess's back: a recurve with scrolled tips, laminated pink limbs, a leather-wrapped riser.
+  // Built along the bow: s runs tip to tip (-1..1), v is the bulge away from the string.
   function bowBack(spent) {
-    let h = `<path d="${BOW}" fill="none" stroke="${INKC}" stroke-width="4.3" stroke-linecap="round"/>`
-      + `<path d="${BOW}" fill="none" stroke="#ff4fae" stroke-width="2.3" stroke-linecap="round"/>`
-      + `<path d="${BOW}" fill="none" stroke="#ffa6d5" stroke-width=".75" stroke-linecap="round" stroke-dasharray="1.1 1.3"/>`
-      + `<path d="M7.6 4.2 L4.2 7.6" stroke="${INKC}" stroke-width="4.6" stroke-linecap="round"/>`
-      + `<path d="M7.6 4.2 L4.2 7.6" stroke="#9a5a33" stroke-width="2.7" stroke-linecap="round"/>`
-      + ln('M6.4 4.2 L7.6 5.4 M5.3 5.3 L6.5 6.5 M4.2 6.4 L5.4 7.6', 0.55, INKC);
-    h += spent
-      ? ln('M31 1.2 Q27.6 3.1 28.4 6.2', 0.75, INKC) + ln('M1.2 31 Q3.1 27.6 6.2 28.4', 0.75, INKC)
-      : ln('M31 1.2 L1.2 31', 0.75, INKC);
+    const M = 16.25, L = 19.4, ax = 0.7071, ay = -0.7071, nx = -0.7071, ny = -0.7071;
+    const P = (s, v) => [+(M + s * L * ax + v * nx).toFixed(2), +(M + s * L * ay + v * ny).toFixed(2)];
+    const bulge = (s) => 11.5 * (1 - s * s) + 38 * Math.max(0, Math.abs(s) - 0.72) ** 2;   // the tips flick back: recurve
+    const half = (s) => { const a = Math.abs(s); return a < 0.14 ? 1.9 : 1.9 * (1 - 0.6 * (a - 0.14) / 0.86); };
+    const pts = (from, to, off) => { const o = []; for (let i = 0; i <= 24; i++) { const s = from + ((to - from) * i) / 24; o.push(P(s, bulge(s) + off(s))); } return o; };
+    const poly = (p) => 'M' + p.map((q) => q.join(' ')).join(' L');
+    const outer = pts(-1, 1, (s) => half(s)), inner = pts(1, -1, (s) => -half(s));
+    let h = `<path d="${poly(outer)} L${inner.map((q) => q.join(' ')).join(' L')} Z" fill="#ff4fae" stroke="${INKC}" stroke-width="1.2" stroke-linejoin="round"/>`;
+    // laminations: two thin light layers along each limb
+    for (const [a, b] of [[-0.95, -0.17], [0.17, 0.95]]) {
+      h += `<path d="${poly(pts(a, b, (s) => half(s) * 0.38))}" fill="none" stroke="#ffb3da" stroke-width=".55" stroke-linecap="round"/>`
+        + `<path d="${poly(pts(a, b, (s) => -half(s) * 0.38))}" fill="none" stroke="#c2186f" stroke-width=".45" stroke-linecap="round"/>`;
+    }
+    // scrolls: each tip curls back on itself
+    for (const sg of [-1, 1]) {
+      const [tx, ty] = P(sg, bulge(sg)), cx = tx + nx * 1.25 + ax * sg * 0.35, cy = ty + ny * 1.25 + ay * sg * 0.35;
+      h += `<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="1.05" fill="#ff4fae" stroke="${INKC}" stroke-width="1"/>`
+        + `<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r=".32" fill="${INKC}"/>`;
+    }
+    // riser: leather wrap with crossed lacing
+    const g0 = P(-0.15, bulge(-0.15)), g1 = P(0.15, bulge(0.15));
+    h += `<path d="M${g0.join(' ')} L${g1.join(' ')}" stroke="${INKC}" stroke-width="5" stroke-linecap="round"/>`
+      + `<path d="M${g0.join(' ')} L${g1.join(' ')}" stroke="#9a5a33" stroke-width="3.1" stroke-linecap="round"/>`;
+    let lace = '';
+    for (const s of [-0.1, -0.035, 0.03, 0.095]) { const a = P(s, bulge(s) - 1.5), b = P(s + 0.05, bulge(s) + 1.5); lace += `M${a.join(' ')} L${b.join(' ')}`; }
+    h += `<path d="${lace}" stroke="#5c321b" stroke-width=".6" stroke-linecap="round"/>`;
+    // the string: tip to tip behind her; broken once she has shot
+    const t0 = P(-0.97, bulge(-0.97)), t1 = P(0.97, bulge(0.97));
+    if (!spent) h += ln(`M${t0.join(' ')} L${t1.join(' ')}`, 0.7, INKC);
+    else {
+      const m0 = P(-0.62, bulge(-0.97) - 1.6), m1 = P(0.58, bulge(0.97) - 2.1);
+      h += ln(`M${t0.join(' ')} Q${P(-0.8, 1).join(' ')} ${m0.join(' ')}`, 0.7, INKC) + ln(`M${t1.join(' ')} Q${P(0.78, 0.6).join(' ')} ${m1.join(' ')}`, 0.7, INKC);
+    }
     return h;
   }
   function lookSvg(u, adv, prev) {
     const dark = u.c === 'b', seam = dark ? '#f4f4f6' : INKC;
     let h = '', back = '';
     if (u.cls === 'Unicorn') {
-      // a horn from the forehead, pointing forward and up; the halo rests behind it, by the ears
+      // the horn is part of the Unicorn figure itself (pieces/wU, bU); the halo floats behind it, by the ears
       if (u.st.halo > 1) h += halo('');
       else if (prev && /^Unicorn,2/.test(prev)) h += halo(' fall');      // the second life just went: the halo drops off
-      h += shape('M12.1 13.5 L15.7 10.4 L6 2.4 Z', '#ffd60a') + ln('M11.5 9.3 L13.5 8.1 M9.2 6.7 L10.7 5.8', 1, INKC);
     } else if (u.cls === 'Fortress') {
       // stone courses on the tower; guarding: a closed blue gate and a pennant; free: the gate stands open
       h += ln('M15.8 20.7 H19.4 M23.2 20.7 H29.2 M15.7 24.3 H17.3 M27.7 24.3 H29.3', 1, seam);
@@ -1951,6 +2020,8 @@
       const pc = o.el.firstElementChild;
       if (!pc || pc.tagName === 'IMG') continue;
       const u = ADV.unitAt(adv, sq), key = lookKey(u, adv), prev = pc.dataset.look || '';
+      const img = pc.querySelector(".pi"), src = "pieces/" + (u && u.cls && ADV.classes[u.cls].icon ? u.c + ADV.classes[u.cls].icon : o.p) + ".svg";
+      if (img && img.getAttribute("src") !== src) img.setAttribute("src", src);
       if (prev === key) continue;
       pc.dataset.look = key;
       pc.querySelectorAll('.look').forEach((n) => n.remove());
@@ -1980,38 +2051,34 @@
   let zoneKey = '';
   function renderZone() {
     if (!ADV) return;
-    const adv = shown().adv, cells = new Set(), centers = new Set();
-    for (const id in adv.units) {
-      const u = adv.units[id];
-      if (u.cls !== 'Fortress' || !u.st.guard || u.where !== 'board') continue;
-      const [c, r] = cellPos(ADV.sqOf(adv, u.id));
+    const adv = shown().adv, cells = new Set(), centers = new Set(), ghost = new Set();
+    const open = pick && pick.kind === 'ability' && live() ? pick.unit : null;      // the Fortress whose switch is open
+    const ring = (sq, into) => {
+      const [c, r] = cellPos(sq);
       centers.add(c + ',' + r);
       for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
         const x = c + dx, y = r + dy;
-        if (x >= 0 && y >= 0 && x < V.width && y < V.height) cells.add(x + ',' + y);
+        if (x >= 0 && y >= 0 && x < V.width && y < V.height) into.add(x + ',' + y);
       }
+    };
+    for (const id in adv.units) {
+      const u = adv.units[id];
+      if (u.cls !== 'Fortress' || u.where !== 'board') continue;
+      if (u.st.guard) ring(ADV.sqOf(adv, u.id), u.id === open ? ghost : cells);    // guarding + open: the ring is about to lift
+      else if (u.id === open) ring(ADV.sqOf(adv, u.id), ghost);                    // free + open: a preview of the ring it would close
     }
-    for (const k of centers) cells.delete(k);
-    const key = [...cells].join(' ');
+    for (const k of centers) { cells.delete(k); ghost.delete(k); }
+    const key = [...cells].join(' ') + '|' + [...ghost].join(' ');
     if (key === zoneKey) return;
     zoneKey = key;
-    // fill: every cell with the same pattern in board space, so the stripes run on across squares without seams
-    // edge: only the sides that face outside the ring, drawn as one outline
-    let fill = '', edge = '';
-    for (const k of cells) {
-      const [x, y] = k.split(',').map(Number);
-      fill += `M${x} ${y}h1v1h-1z`;
-      if (!cells.has(x + ',' + (y - 1))) edge += `M${x} ${y}h1`;
-      if (!cells.has(x + ',' + (y + 1))) edge += `M${x} ${y + 1}h1`;
-      if (!cells.has((x - 1) + ',' + y)) edge += `M${x} ${y}v1`;
-      if (!cells.has((x + 1) + ',' + y)) edge += `M${x + 1} ${y}v1`;
-    }
-    zoneEl.querySelector('.z').innerHTML = cells.size
-      ? `<path d="${fill}" fill="url(#hatch)"/>`
-      : '';
+    // every cell takes the same pattern in board space, so the stripes run on across squares without seams
+    const path = (set) => [...set].map((k) => { const [x, y] = k.split(',').map(Number); return `M${x} ${y}h1v1h-1z`; }).join('');
+    zoneEl.querySelector('.z').innerHTML = (cells.size ? `<path d="${path(cells)}" fill="url(#hatch)"/>` : '')
+      + (ghost.size ? `<path class="ghost" d="${path(ghost)}" fill="url(#hatch)"/>` : '');
   }
 
-  /* aiming the arrow: a dotted line to every target, the one under your finger drawn solid with a crosshair */
+  /* aiming the arrow: a line to every target. Solid = a hit the halo absorbs, dashed = a capture.
+     The target under your pointer gets a crosshair. */
   let aimHover = -1;
   function renderAim() {
     if (!ADV) return;
@@ -2020,9 +2087,9 @@
     let h = '';
     for (const a of pick.acts) {
       const [c1, r1] = cellPos(a.target), hot = a.target === aimHover, len = Math.hypot(c1 - c0, r1 - r0);
-      const ux = (c1 - c0) / len, uy = (r1 - r0) / len;
+      const ux = (c1 - c0) / len, uy = (r1 - r0) / len, t = ADV.unitAt(G.adv, a.target), kill = !(t && t.st.halo > 1);
       const x0 = c0 + 0.5 + ux * 0.42, y0 = r0 + 0.5 + uy * 0.42, x1 = c1 + 0.5 - ux * 0.34, y1 = r1 + 0.5 - uy * 0.34;
-      h += `<path d="M${x0} ${y0}L${x1} ${y1}" class="${hot ? 'hot' : ''}"/>`;
+      h += `<path d="M${x0} ${y0}L${x1} ${y1}" class="${kill ? 'kill' : 'hit'}${hot ? ' hot' : ''}"/>`;
       if (hot) h += `<g class="cross" transform="translate(${c1 + 0.5} ${r1 + 0.5})"><circle r=".36"/><path d="M0 -.5V-.2M0 .2V.5M-.5 0H-.2M.2 0H.5"/></g>`;
     }
     aimEl.innerHTML = h;
@@ -2065,39 +2132,47 @@
   const face = (side, t, name, type, lines, keys) => `<span class="top">${pieceImg(side + t)}<span><b>${name}</b><small>${type}</small></span></span>`
     + `<ul>${lines.map((l) => `<li>${rich(l)}</li>`).join('')}</ul>`
     + `<span class="keys">${keys.map((k) => `<em>${k}</em>`).join('')}</span>`;
-  const cardFace = (k, side) => { const K = ADV.classes[k], t = cardType(k); return face(side, t, K.name, PNAME[t], K.card.lines, K.card.keys); };
+  const cardFace = (k, side) => { const K = ADV.classes[k], t = cardType(k); return face(side, K.icon || t, K.name, PNAME[t], K.card.lines, K.card.keys); };
   function actSpec(u, ab) {
     const A = ADV.classes[u.cls].abilities[ab];
     const lines = [val(A.hint, u)], keys = ['Action'].concat(A.once ? ['Once'] : []).concat(ab === 'shoot' ? ['Ballistics'] : []);
     return { name: val(A.label, u), type: u.cls, lines, keys };
   }
   const actFace = (u, ab) => { const s = actSpec(u, ab); return face(u.c, u.t, s.name, s.type, s.lines, s.keys); };
-  function stateOf(u, adv) {
-    const mine = u.c === G.player ? 'Yours' : 'Opponent';
-    if (u.cls === 'Unicorn') return `${mine} · ${u.st.halo > 1 ? 'Halo intact: two lives' : 'Halo gone: last life'}`;
-    if (u.cls === 'Fortress') return `${mine} · ${u.st.guard ? 'Guarding' : 'Free'}`;
-    if (u.cls === 'Archess') return `${mine} · ${adv.used[u.id + ':shoot'] ? 'Arrow spent' : 'Arrow ready'}`;
-    return mine;
+  // a piece's state, short: [symbol, word] pairs. Words first; each has a symbol so it can later stand alone
+  function statusOf(u, adv) {
+    const out = [];
+    if (u.cls === 'Unicorn') out.push(u.st.halo > 1 ? ['♥♥', '2 lives'] : ['♥', 'Last life']);
+    if (u.cls === 'Fortress') out.push(u.st.guard ? ['▣', 'Guarding'] : ['▢', 'Free']);
+    if (u.cls === 'Archess') out.push(adv.used[u.id + ':shoot'] ? ['↣', '0 shots'] : ['↣', '1 shot']);
+    if (u.st.enchanted) out.push(['✦', 'Enchanted']);
+    if (ADV.irredeemable(u)) out.push(['✕', 'Irredeemable']);
+    else if (u.kills) out.push(['⚔', u.kills + (u.kills === 1 ? ' capture' : ' captures')]);
+    return out;
   }
+  const stateOf = (u, adv) => (u.c === G.player ? 'Yours' : 'Opponent') + statusOf(u, adv).map(([, w]) => ' · ' + w).join('');
+  // the inspector follows what you have in hand: a picked card, a selected piece (its card stays while you think), an inspected enemy
+  let inspectSq = -1;
   function inspectHtml() {
     if (!ADV || !G) return '';
     const me = G.player, foe = me === 'w' ? 'b' : 'w', adv = shown().adv;
     let card = '', terms = [], state = '';
     const ofCard = (k, side) => { const K = ADV.classes[k]; card = `<div class="card ink-${CARD_C[cardType(k)]}">${cardFace(k, side)}</div>`; terms = termsIn(K.card.lines, K.card.keys); };
-    if (pick && live()) {
-      if (pick.kind === 'card') ofCard(pick.card, me);
-      else {
-        const u = G.adv.units[pick.unit], ab = pick.kind === 'shoot' ? 'shoot' : pick.act.ab, s = actSpec(u, ab);
-        card = `<div class="card act">${actFace(u, ab)}</div>`;
-        terms = termsIn(s.lines, s.keys);
-      }
-    } else if (chipK) { ofCard(chipK, foe); state = 'Opponent · in hand'; }
-    else if (hoverUnit && selected < 0) {
-      const u = adv.units[hoverUnit];
-      if (!u || !u.cls || u.where !== 'board') return '';
+    const ofUnit = (u) => {
+      if (!u || !u.cls || u.where !== 'board') return;
       ofCard(u.cls, u.c);
       state = stateOf(u, adv);
-    }
+      if (pick && pick.unit === u.id && live()) {                 // its ability is open: say what the tap will do
+        const s = actSpec(u, pick.ab);
+        state += `</p><p class="doing"><b>${s.name}</b> ${s.lines[0]}`;
+        terms = [...new Set(terms.concat(termsIn(s.lines, s.keys)))];
+      }
+    };
+    if (graveOpen) return `<div class="gpanel">${graveHtml(graveOpen)}</div>`;
+    if (chipK) { ofCard(chipK, foe); state = 'Opponent · in hand'; }
+    else if (pick && pick.kind === 'card' && live()) ofCard(pick.card, me);
+    else if (selected >= 0 && live()) ofUnit(ADV.unitAt(G.adv, selected));
+    else if (inspectSq >= 0 && live()) ofUnit(ADV.unitAt(G.adv, inspectSq));
     if (!card) return '';
     return (state ? `<p class="state">${state}</p>` : '') + card
       + `<dl>${terms.map((t) => `<div><dt>${t}</dt><dd>${TERMS[t]}</dd></div>`).join('')}</dl>`;
@@ -2108,19 +2183,35 @@
     inspEl.hidden = !h;
     if (inspEl.dataset.h !== h) { inspEl.dataset.h = h; inspEl.innerHTML = h; }
   }
-  // resting on a classed piece for a moment shows its card; passing over the board doesn't
-  const REST = 900;
-  let hoverWant = null, hoverUnit = null, hoverTimer = 0, chipK = null;
+  /* hovering a classed piece: a small status tag on the piece, faint at once, clear after a short rest */
+  const REST = 850;
+  const tagEl = document.createElement('div');
+  tagEl.className = 'stag';
+  tagEl.hidden = true;
+  if (ADV) wrap.appendChild(tagEl);
+  let hoverWant = null, hoverTimer = 0, chipK = null;
+  function showTag(sq) {
+    const u = sq >= 0 ? ADV.unitAt(shown().adv, sq) : null, list = u && u.cls ? statusOf(u, shown().adv) : [];
+    clearTimeout(hoverTimer);
+    tagEl.classList.remove('clear');
+    if (!list.length || drag) { tagEl.hidden = true; return; }
+    tagEl.innerHTML = list.map(([s, w]) => `<span><i>${s}</i>${w}</span>`).join('');
+    const [c, r] = cellPos(sq);
+    tagEl.style.left = ((c + 0.5) / V.width) * 100 + '%';
+    tagEl.style.top = (r / V.height) * 100 + '%';
+    tagEl.classList.toggle('low', r === 0);              // top row: hang below the piece instead
+    if (r === 0) tagEl.style.top = ((r + 1) / V.height) * 100 + '%';
+    tagEl.hidden = false;
+    hoverTimer = setTimeout(() => tagEl.classList.add('clear'), REST);
+  }
   wrap.addEventListener('pointermove', (e) => {
     if (!ADV || !G) return;
     const sq = sqAt(e.clientX, e.clientY), u = sq >= 0 ? ADV.unitAt(shown().adv, sq) : null, id = u && u.cls ? u.id : null;
     if (id === hoverWant) return;
     hoverWant = id;
-    clearTimeout(hoverTimer);
-    if (hoverUnit !== null) { hoverUnit = null; renderInspect(); }
-    if (id !== null) hoverTimer = setTimeout(() => { hoverUnit = id; renderInspect(); }, REST);
+    showTag(id === null ? -1 : sq);
   });
-  wrap.addEventListener('pointerleave', () => { hoverWant = null; clearTimeout(hoverTimer); if (hoverUnit !== null) { hoverUnit = null; renderInspect(); } });
+  wrap.addEventListener('pointerleave', () => { hoverWant = null; showTag(-1); });
 
   function actUnit() {
     if (pick && pick.unit) return G.adv.units[pick.unit];
@@ -2131,11 +2222,7 @@
     handEl.hidden = false;
     const adv = shown().adv, me = G.player, foe = me === 'w' ? 'b' : 'w', can = live() && canMove();
     const items = adv.hand[me].map((k) => ({ kind: 'card', k, t: cardType(k) }));
-    const u = can ? actUnit() : null;
-    if (u && u.c === me && u.cls) {
-      const abs = [...new Set(G.acts.filter((a) => a.type === 'ability' && a.unit === u.id).map((a) => a.ab))];
-      for (const ab of abs) items.push({ kind: 'act', ab, u, t: u.t });
-    }
+    // abilities open with a 2nd tap on the piece itself; the fan only holds real cards
     const n = items.length;
     const html = items.map((it, i) => {
       const x = i - (n - 1) / 2, st = `--x:${x};--x2:${(x * x).toFixed(2)};--i:${i}`;
@@ -2151,7 +2238,7 @@
     if (fanEl.dataset.h !== html) { fanEl.dataset.h = html; fanEl.innerHTML = html; fanEl.style.setProperty('--n', n); hot(-1); }
     fanEl.classList.toggle('off', !can);
     fanEl.classList.toggle('picking', !!pick);
-    const chips = adv.hand[foe].map((k) => `<span class="chip ink-${CARD_C[cardType(k)]}" data-k="${k}">${pieceImg(foe + cardType(k))}<b>${ADV.classes[k].name}</b></span>`).join('');
+    const chips = adv.hand[foe].map((k) => `<span class="chip ink-${CARD_C[cardType(k)]}" data-k="${k}">${pieceImg(foe + (ADV.classes[k].icon || cardType(k)))}<b>${ADV.classes[k].name}</b></span>`).join('');
     if (foeEl.dataset.h !== chips) { foeEl.dataset.h = chips; foeEl.innerHTML = chips; }
     renderInspect();
   }
@@ -2163,9 +2250,11 @@
   fanEl.addEventListener('pointerleave', () => hot(-1));
   addEventListener('pointermove', (e) => {
     if (!ADV) return;
+    // the fan only wakes when you come from outside the board; over the board it stays put
+    const b = wrap.getBoundingClientRect(), onBoard = e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top && e.clientY <= b.bottom;
     const r = fanEl.getBoundingClientRect(), reach = r.height * PHI;
     const d = Math.hypot(Math.max(r.left - e.clientX, 0, e.clientX - r.right), Math.max(r.top - e.clientY, 0, e.clientY - r.bottom));
-    fanEl.classList.toggle('near', d < reach);
+    fanEl.classList.toggle('near', !onBoard && d < reach);
   }, { passive: true });
   fanEl.addEventListener('click', (e) => {
     const sw = e.target.closest('[data-swap]'), c = e.target.closest('.card');
@@ -2189,20 +2278,24 @@
   foeEl.addEventListener('pointerover', (e) => { const c = e.target.closest('.chip'); if (c && chipK !== c.dataset.k) { chipK = c.dataset.k; renderInspect(); } });
   foeEl.addEventListener('pointerleave', () => { chipK = null; renderInspect(); });
 
-  /* the Graveyard at each corner sticker: own dead pieces, matte; Vortex pieces swirled apart */
+  /* the Graveyard at each corner sticker: own dead pieces on a light tile (readable for black, and in dark mode); Vortex apart.
+     Tapping it opens the full overview beside the board. */
+  const TROPHY = (u) => (u.was === 'Unicorn' ? 6 : ADV.VALUE[u.t] || 0);
+  const tile = (p, cls) => `<span class="tile ${cls || ''}">${pieceImg(p)}</span>`;
   function renderGraves() {
     if (!ADV) return;
     const adv = shown().adv;
     for (const [id, side] of [['tallyMe', G.player], ['tallyFoe', G.player === 'w' ? 'b' : 'w']]) {
       const t = $(id);
       let g = t.querySelector('.grave');
-      if (!g) { g = document.createElement('span'); g.className = 'grave'; t.appendChild(g); }
+      if (!g) { g = document.createElement('button'); g.className = 'grave'; g.dataset.side = id; g.setAttribute('aria-label', 'Graveyard'); t.appendChild(g); }
       const dead = adv.grave[side].map((i) => adv.units[i].t), gone = adv.vortex.map((i) => adv.units[i]).filter((u) => u.c === side).map((u) => u.t);
-      const row = (ts, cls) => ts.slice(0, 6).map((p) => `<span class="${cls}">${pieceImg(side + p)}</span>`).join('') + (ts.length > 6 ? `<em>+${ts.length - 6}</em>` : '');
+      const row = (ts, cls) => ts.slice(0, 6).map((p) => tile(side + p, cls)).join('') + (ts.length > 6 ? `<em>+${ts.length - 6}</em>` : '');
       const h = dead.length || gone.length
         ? `<i class="rip"><svg viewBox="0 0 20 22"><path d="M3 21 V9 Q3 2 10 2 Q17 2 17 9 V21 Z" fill="#c6c6ce" stroke="${INKC}" stroke-width="1.8" stroke-linejoin="round"/><path d="M7.2 9.8 H12.8 M10 7 V14" stroke="${INKC}" stroke-width="1.6" stroke-linecap="round"/></svg></i>${row(dead, 'd')}${gone.length ? '<span class="vx">' + row(gone, 'v') + '</span>' : ''}`
         : '';
       if (g.dataset.h !== h) { g.dataset.h = h; g.innerHTML = h; }
+      g.classList.toggle('open', graveOpen === id);
     }
   }
   function graveTip(side) {
@@ -2211,8 +2304,38 @@
     let h = '';
     if (dead) h += `<span>Graveyard <em>${dead}</em> captured, can come back</span>`;
     if (gone) h += `<span>Vortex <em>${gone}</em> gone for good</span>`;
+    if (dead || gone) h += `<span class="t">Tap the stone for details</span>`;
     return h;
   }
+  // the overview: who lies here and what it costs, what you can pay with, the Vortex, the 10× streak
+  let graveOpen = null;
+  function graveHtml(id) {
+    const adv = shown().adv, mine = id === 'tallyMe', side = mine ? G.player : G.player === 'w' ? 'b' : 'w', foe = side === 'w' ? 'b' : 'w';
+    const dead = adv.grave[side].map((i) => adv.units[i]), gone = adv.vortex.map((i) => adv.units[i]).filter((u) => u.c === side);
+    const pay = adv.trophies[side].map((i) => adv.units[i]).filter((u) => u.where !== 'vortex');
+    const sum = pay.reduce((n, u) => n + TROPHY(u), 0);
+    const cb = (G.view ? G.moves[G.view - 1].combos : null) || { w: 0, b: 0 };
+    const list = (us, val, cls) => (us.length
+      ? `<ul class="glist">${us.map((u) => `<li>${tile(u.c + u.t, cls)}<span>${PNAME[u.t]}${u.was ? ` <small>was ${u.was}</small>` : ''}</span>${val ? `<b>${val(u)}</b>` : ''}</li>`).join('')}</ul>`
+      : '<p class="gnone">None yet</p>');
+    const cheapest = dead.length ? Math.min(...dead.map((u) => ADV.VALUE[u.t] || 0)) : 0;
+    const can = dead.length && sum >= cheapest;
+    return `<h3>${mine ? 'Your' : 'Opponent’s'} graveyard</h3>`
+      + `<section><h4>Fallen <span>cost to bring back</span></h4>${list(dead, (u) => ADV.VALUE[u.t] || 0)}</section>`
+      + `<section><h4>Trophies <span>value to sacrifice</span></h4>${list(pay, TROPHY)}`
+      + `<p class="gsum">Total <b>${sum}</b>${dead.length ? (can ? ' · enough to bring one back' : ` · ${cheapest - sum} short of the cheapest`) : ''}</p></section>`
+      + `<section class="vortex"><h4>Vortex <span>gone for good</span></h4>${list(gone, null, 'v')}`
+      + `<p class="gnote">Irredeemable pieces and sacrificed trophies end here. Nothing returns.</p></section>`
+      + `<section class="streak"><h4>10× streak</h4><div class="bar10"><i style="width:${Math.min(cb[side], 10) * 10}%"></i></div>`
+      + `<p class="gnote"><b>${Math.min(cb[side], 10)}/10</b> · Once per game, a 10-capture streak pulls one enemy piece of your choice into the Vortex.</p></section>`
+      + '<span class="gfoot">Tap the stone again to close</span>';
+  }
+  addEventListener('click', (e) => {
+    if (!ADV || !G) return;
+    const g = e.target.closest && e.target.closest('.grave');
+    if (g) { graveOpen = graveOpen === g.dataset.side ? null : g.dataset.side; renderGraves(); renderInspect(); return; }
+    if (graveOpen && !e.target.closest('.inspect')) { graveOpen = null; renderGraves(); renderInspect(); }
+  });
   /* a card or an ability: costs the turn like a move */
   function commitAct(a) {
     const wasLive = live(), me = G.state.turn, before = G.adv;
@@ -2520,14 +2643,20 @@
   }
 
   wrap.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 || e.target.closest('.banner, .promo, .abil')) return;
+    if (e.button !== 0 || e.target.closest('.banner, .promo, .abil, .inspect, .grave, .foehand')) return;
     if (G && !live()) { goTo(G.moves.length); return; } // tapping the board while browsing returns to now
     if (!canMove()) return;
     const sq = sqAt(e.clientX, e.clientY);
-    if (pick) { pickAt(sq); return; }                    // a card or an arrow is waiting for its square
-    if (sq < 0) return;
+    if (pick && pick.kind === 'card') { pickAt(sq); return; }   // a card is waiting for its piece
+    if (pick && sq !== selected) {                               // an open ability: a target fires it, anything else closes it
+      if (abilityAt(sq)) return;
+      selected = -1;
+    }
+    if (sq < 0) { refresh(); return; }
+    if (pick && sq === selected) { cycleAbility(sq); return; }
     if (selected >= 0 && sq !== selected && tryMove(selected, sq, false)) return;
     const p = G.state.board[sq];
+    inspectSq = -1;
     if (p && p[0] === G.player) {
       const toggle = selected === sq;
       selected = sq;
@@ -2537,8 +2666,9 @@
       wrap.setPointerCapture(e.pointerId);
       e.preventDefault();
     } else {
-      // an opponent's piece you can't take (or nothing selected) shakes its head
+      // an opponent's piece you can't take (or nothing selected) shakes its head; a classed one shows its card
       if (p && p[0] !== G.player && els.get(sq)) shake(els.get(sq).el.firstElementChild);
+      if (ADV) { const u = ADV.unitAt(G.adv, sq); inspectSq = u && u.cls && u.c !== G.player ? sq : -1; }
       selected = -1;
       aimSq = -1;
       renderSquares();
@@ -2590,6 +2720,7 @@
       aimSq = -1;
       renderSquares();
     } else if (d.toggle) {
+      if (cycleAbility(d.from)) return;                 // a classed piece: the 2nd tap opens its ability
       selected = -1;
       aimSq = -1;
       renderSquares();
@@ -2657,6 +2788,19 @@
   });
   $('elo').addEventListener('input', (e) => { elo = +e.target.value; store.set('elo', elo); renderMenu(); });
   Opponent.subscribe(renderMenu);
+
+  // where the card details sit: right of the board (over the move list) or left of it; stored per device
+  const sideSeg = $('sideSeg');
+  const setSide = (s) => { root.dataset.details = s; document.querySelectorAll('#sideSeg button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.side === s)); };
+  setSide(store.get('details') || 'right');
+  if (sideSeg) sideSeg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { setSide(b.dataset.side); store.set('details', b.dataset.side); } });
+
+  // credits: a small info button, bottom right
+  const infoBtn = $('infoBtn'), infoPanel = $('infoPanel');
+  const openInfo = (on) => { infoPanel.hidden = !on; infoBtn.setAttribute('aria-expanded', on); };
+  infoBtn.addEventListener('click', (e) => { e.stopPropagation(); openInfo(infoPanel.hidden); });
+  document.addEventListener('click', (e) => { if (!infoPanel.hidden && !infoPanel.contains(e.target)) openInfo(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') openInfo(false); });
 
   renderMenu();
 

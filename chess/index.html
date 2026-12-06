@@ -28,6 +28,11 @@
     <span class="menu-label">Opponent <output id="eloOut">1200</output></span>
     <input type="range" id="elo" min="100" max="3000" step="50" value="1200" aria-label="Opponent strength">
     <span class="menu-note" id="engineNote"></span>
+    <span class="menu-label adv-only">Card details</span>
+    <div class="seg adv-only" id="sideSeg">
+      <button data-side="left">Left</button>
+      <button data-side="right">Right</button>
+    </div>
   </div>
 </div>
 
@@ -54,14 +59,6 @@
       <span class="status">
         <span id="status"></span><span class="thinking" id="thinking"><i></i><i></i><i></i></span>
       </span>
-      <span class="actions">
-        <button id="undoBtn" class="btn undo">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
-          Take back
-          <span class="pips" id="pips"><i></i><i></i><i></i></span>
-        </button>
-        <button id="actionBtn" class="btn"></button>
-      </span>
     </div>
   </div>
   <aside class="side" aria-label="Moves">
@@ -72,10 +69,24 @@
       <button data-nav="next" aria-label="Next move"><svg viewBox="0 0 24 24"><path d="M8 6l7 6-7 6z"/></svg></button>
       <button data-nav="last" aria-label="Current position"><svg viewBox="0 0 24 24"><path d="M6 6l7 6-7 6z"/><path d="M18 5v14"/></svg></button>
     </div>
+    <div class="actions">
+      <button id="undoBtn" class="btn undo">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+        Take back
+        <span class="pips" id="pips"><i></i><i></i><i></i></span>
+      </button>
+      <button id="actionBtn" class="btn"></button>
+    </div>
   </aside>
 </main>
 
-<footer class="credits">Engine <a href="https://stockfishchess.org" target="_blank" rel="noopener">Stockfish</a> (GPLv3, <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">stockfish.js</a>) · Pieces based on <a href="https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces" target="_blank" rel="noopener">Cburnett</a> by Colin M.L. Burnett</footer>
+<button id="infoBtn" class="info-btn icon" aria-label="Credits" aria-expanded="false" aria-controls="infoPanel">i</button>
+<div id="infoPanel" class="info-panel" hidden>
+  <b>A huge thank you</b>
+  <p>This game stands on the shoulders of generous open-source work.</p>
+  <p>Engine <a href="https://stockfishchess.org" target="_blank" rel="noopener">Stockfish</a> (GPLv3, <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">stockfish.js</a>)</p>
+  <p>Pieces based on <a href="https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces" target="_blank" rel="noopener">Cburnett</a> by Colin M.L. Burnett</p>
+</div>
 
 <div id="fx" class="fx" aria-hidden="true"></div>
 

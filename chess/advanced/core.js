@@ -107,7 +107,7 @@
     if (by) { by.kills++; n.trophies[by.c].push(v.id); }
     if (irredeemable(v)) { v.where = 'vortex'; n.vortex.push(v.id); }
     else { v.where = 'grave'; n.grave[v.c].push(v.id); }
-    v.cls = null; v.st = {};
+    v.was = v.cls; v.cls = null; v.st = {};          // the class it died with still sets its trophy value (Unicorn: 6)
     for (const id in n.units) { const K = classes[n.units[id].cls]; if (K && K.onCapture) K.onCapture(n, n.units[id], v, by); }
   }
 

@@ -110,9 +110,11 @@ Online matches by invite come after publication.
 
 - Classes are **accessories** on the existing pieces, cut-out style like the effects: crown, horn, jester hat (blue & pink), halo, hood, gear, stitches. The silhouette stays recognizable. Undead (zombie) and Automaton (terminator) get partial overlays. Each has a light and a dark version so they read on both piece colours.
 - Statuses are small marks: Blessed = two halo pips (one is lost per strike), Enchanted = sparkle, Married = thin ink link between the pair, Irredeemable = dark crack, Captive = shackle, Royal = crown.
-- **Cards**: cut-out cards in the counter style, colour-coded by piece, with icon, name, one-line effect and cost.
-- **Playing a card**: tap the card, eligible pieces pulse, tap the piece (or drag the card onto it).
-- **Using an ability**: tap a classed piece once; moves show as usual, and a small ability button pops out of its corner. Tapping the button opens the ring with abilities and costs. Moves and abilities never share one gesture. (No double-tap: it would slow down every normal move.)
+- **Cards**: portrait cut-out cards (1 : φ), colour-coded by piece. Fixed layout: head (figure, name, piece), rules as short lines with keywords in orange, keyword footer (ONCE, PASSIVE, MODE, …) always at the bottom. Every keyword on a card is explained beside the board.
+- **Playing a card**: the hand is a fan under the board; it lights up when the pointer comes near from outside the board, a card comes forward on direct hover. Tap the card, eligible pieces bob, tap the piece to play it.
+- **Using an ability**: 1st tap selects the piece (moves show, its card stays in the side panel), 2nd tap opens its ability, every further tap the next ability, then the piece is deselected. Archess: lines to every target, solid = the halo takes the hit, dashed = a capture; tap a target to fire. Fortress: the ring it would close or lift breathes; tap the ring to switch.
+- **Status on hover**: a small tag on a classed piece (lives, shots, mode, Enchanted, Irredeemable, captures), faint at once and clear after a short rest. Words now, symbols alongside.
+- **Graveyard** (DE: Friedhof): tap the stone at a corner sticker. The side panel lists the fallen with their cost, trophies with their sacrifice value, the Vortex and the 10× streak.
 - Reused: graves = tombstone scars, Vortex = the black hole, the king's speech bubble comments on card plays.
 
 ## 8. Build order

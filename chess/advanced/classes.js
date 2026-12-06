@@ -37,7 +37,7 @@
   };
 
   A.classes.Unicorn = {
-    name: 'Unicorn',
+    name: 'Unicorn', icon: 'U',                     // its own figure: the knight with a horn
     card: { on: ['N'], lines: ['Survives the first {Strike}: the halo breaks and the attacker bounces back.', 'Ignores all {Effects}.', 'Worth 6 as an enemy {Trophy}.'], keys: ['Passive', 'Blessed', 'Enchanted'] },
     onGain(g, u) { u.st.halo = 2; u.st.enchanted = true; },
   };
