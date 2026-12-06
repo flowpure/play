@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Advanced core · test</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; background: #f5f5f7; color: #1d1d1f; padding: 40px 24px; }
+  main { max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 24px; letter-spacing: -.03em; }
+  p { color: #86868b; margin: 4px 0 24px; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #e3e3e8; }
+  th { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #86868b; font-weight: 600; }
+  .ok { color: #1f8a4c; font-weight: 600; } .bad { color: #d4202c; font-weight: 600; }
+  #sum { margin-top: 20px; font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Advanced core</h1>
+  <p>Counts every possible game to a fixed depth, with the classic rules and with the new core (no cards in play). Both must match the known reference numbers, and every piece must keep its identity through each move.</p>
+  <table><thead><tr><th>Position</th><th>Depth</th><th>Reference</th><th>Classic</th><th>Advanced</th><th>Identity</th></tr></thead><tbody id="rows"></tbody></table>
+  <div id="sum">Running…</div>
+</main>
+<script src="../rules.js"></script>
+<script src="core.js"></script>
+<script>
+  const C = Chess.Core, A = Chess.Adv, V = Chess.build(Chess.Classic);
+  const CASES = [
+    ['Start', V.startFen, [20, 400, 8902]],
+    ['Kiwipete', 'r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1', [48, 2039, 97862]],
+    ['Endgame', '8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1', [14, 191, 2812, 43238]],
+    ['Promotions', 'r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1', [6, 264, 9467]],
+    ['Tricky', 'rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8', [44, 1486, 62379]],
+  ];
+  const perftC = (s, d) => d === 0 ? 1 : C.legalMoves(V, s).reduce((n, m) => n + perftC(C.makeMove(V, s, m), d - 1), 0);
+  let identityOk = true;
+  function check(g) {
+    for (let sq = 0; sq < V.size; sq++) {
+      const p = g.s.board[sq], u = A.unitAt(g, sq);
+      if (!p !== !u || (u && (u.c + u.t !== p || !u.alive))) return false;
+    }
+    for (const c of ['w', 'b']) if (g.s.board[A.crownSq(g, c)] !== c + 'K') return false;
+    return true;
+  }
+  function perftA(g, d) {
+    if (!check(g)) identityOk = false;
+    if (d === 0) return 1;
+    let n = 0;
+    for (const a of A.actions(g)) n += perftA(A.act(g, a), d - 1);
+    return n;
+  }
+  const rows = document.getElementById('rows'), jobs = [];
+  for (const [name, fen, ref] of CASES) ref.forEach((r, i) => jobs.push([name, fen, i + 1, r]));
+  let fails = 0;
+  (function next() {
+    const job = jobs.shift();
+    if (!job) { document.getElementById('sum').innerHTML = fails ? `<span class="bad">${fails} failed</span>` : '<span class="ok">All match. Classic behaves exactly as before under the new core.</span>'; return; }
+    const [name, fen, d, ref] = job;
+    identityOk = true;
+    const c = perftC(C.parseFen(V, fen), d), a = perftA(A.create(V, fen), d);
+    const good = c === ref && a === ref && identityOk;
+    if (!good) fails++;
+    const cell = (v) => `<td class="${v === ref ? 'ok' : 'bad'}">${v.toLocaleString('en')}</td>`;
+    rows.insertAdjacentHTML('beforeend', `<tr><td>${name}</td><td>${d}</td><td>${ref.toLocaleString('en')}</td>${cell(c)}${cell(a)}<td class="${identityOk ? 'ok' : 'bad'}">${identityOk ? 'kept' : 'lost'}</td></tr>`);
+    setTimeout(next, 30);
+  })();
+</script>
+</body>
+</html>
