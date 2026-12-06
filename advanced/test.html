@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Advanced core · test</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; background: #f5f5f7; color: #1d1d1f; padding: 40px 24px; }
+  main { max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 24px; letter-spacing: -.03em; }
+  p { color: #86868b; margin: 4px 0 24px; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #e3e3e8; }
+  th { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #86868b; font-weight: 600; }
+  .ok { color: #1f8a4c; font-weight: 600; } .bad { color: #d4202c; font-weight: 600; }
+  #sum { margin-top: 20px; font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Advanced core</h1>
+  <p>Counts every possible game to a fixed depth, with the classic rules and with the new core (no cards in play). Both must match the known reference numbers, and every piece must keep its identity through each move.</p>
+  <table><thead><tr><th>Position</th><th>Depth</th><th>Reference</th><th>Classic</th><th>Advanced</th><th>Identity</th></tr></thead><tbody id="rows"></tbody></table>
+  <div id="sum">Running…</div>
+  <h1 style="margin-top:40px">Classes</h1>
+  <p>Archess, Unicorn and Fortress, one rule per line.</p>
+  <table><tbody id="cls"></tbody></table>
+  <div id="sum2"></div>
+</main>
+<script src="../rules.js"></script>
+<script src="core.js"></script>
+<script src="classes.js"></script>
+<script>
+  const C = Chess.Core, A = Chess.Adv, V = Chess.build(Chess.Classic);
+  const CASES = [
+    ['Start', V.startFen, [20, 400, 8902]],
+    ['Kiwipete', 'r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1', [48, 2039, 97862]],
+    ['Endgame', '8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1', [14, 191, 2812, 43238]],
+    ['Promotions', 'r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1', [6, 264, 9467]],
+    ['Tricky', 'rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8', [44, 1486, 62379]],
+  ];
+  const perftC = (s, d) => d === 0 ? 1 : C.legalMoves(V, s).reduce((n, m) => n + perftC(C.makeMove(V, s, m), d - 1), 0);
+  let identityOk = true;
+  function check(g) {
+    for (let sq = 0; sq < V.size; sq++) {
+      const p = g.s.board[sq], u = A.unitAt(g, sq);
+      if (!p !== !u || (u && (u.c + u.t !== p || !u.alive))) return false;
+    }
+    for (const c of ['w', 'b']) if (g.s.board[A.crownSq(g, c)] !== c + 'K') return false;
+    return true;
+  }
+  function perftA(g, d) {
+    if (!check(g)) identityOk = false;
+    if (d === 0) return 1;
+    let n = 0;
+    for (const a of A.actions(g)) n += perftA(A.act(g, a), d - 1);
+    return n;
+  }
+  const rows = document.getElementById('rows'), jobs = [];
+  for (const [name, fen, ref] of CASES) ref.forEach((r, i) => jobs.push([name, fen, i + 1, r]));
+  let fails = 0;
+  (function next() {
+    const job = jobs.shift();
+    if (!job) { document.getElementById('sum').innerHTML = fails ? `<span class="bad">${fails} failed</span>` : '<span class="ok">All match. Classic behaves exactly as before under the new core.</span>'; classTests(); return; }
+    const [name, fen, d, ref] = job;
+    identityOk = true;
+    const c = perftC(C.parseFen(V, fen), d), a = perftA(A.create(V, fen), d);
+    const good = c === ref && a === ref && identityOk;
+    if (!good) fails++;
+    const cell = (v) => `<td class="${v === ref ? 'ok' : 'bad'}">${v.toLocaleString('en')}</td>`;
+    rows.insertAdjacentHTML('beforeend', `<tr><td>${name}</td><td>${d}</td><td>${ref.toLocaleString('en')}</td>${cell(c)}${cell(a)}<td class="${identityOk ? 'ok' : 'bad'}">${identityOk ? 'kept' : 'lost'}</td></tr>`);
+    setTimeout(next, 30);
+  })();
+
+  /* ---------- class scenarios ---------- */
+  const q = (n) => C.parseSq(V, n);
+  function give(g, sq, cls) {
+    const u = A.unitAt(g, q(sq));
+    u.cls = cls; g.classy = true;
+    if (A.classes[cls].onGain) A.classes[cls].onGain(g, u);
+    return u;
+  }
+  const mv = (g, f, t) => A.actions(g).find((a) => a.type === 'move' && a.m.from === q(f) && a.m.to === q(t));
+  const shots = (g) => A.actions(g).filter((a) => a.type === 'ability' && a.ab === 'shoot').map((a) => C.sqName(V, a.target)).sort().join(' ');
+  const at = (g, s) => g.s.board[q(s)];
+  const TESTS = [
+    ['Unicorn: first strike costs a halo, attacker bounces back', () => {
+      const g = A.create(V, '4k3/8/8/3n4/8/8/8/3RK3 w - - 0 1');
+      const u = give(g, 'd5', 'Unicorn');
+      const n = A.act(g, mv(g, 'd1', 'd5'));
+      return at(n, 'd1') === 'wR' && at(n, 'd5') === 'bN' && n.units[u.id].st.halo === 1 && n.s.turn === 'b' && !!n.bounce;
+    }],
+    ['Unicorn: second strike kills, halo never returns', () => {
+      let g = A.create(V, '4k3/8/8/3n4/8/8/8/3RK3 w - - 0 1');
+      give(g, 'd5', 'Unicorn');
+      g = A.act(g, mv(g, 'd1', 'd5'));
+      g = A.act(g, mv(g, 'e8', 'f7'));
+      g = A.act(g, mv(g, 'd1', 'd5'));
+      return at(g, 'd5') === 'wR' && at(g, 'd1') === null && g.grave.b.length === 1 && g.trophies.w.length === 1;
+    }],
+    ['Fortress: no enemy may step next to it', () => {
+      const g = A.create(V, '4k3/8/8/7r/3R4/8/8/4K3 b - - 0 1');
+      give(g, 'd4', 'Fortress');
+      return !mv(g, 'h5', 'e5') && !!mv(g, 'h5', 'f5');
+    }],
+    ['Fortress: guarding, only a knight can capture it', () => {
+      const g = A.create(V, '3rk3/8/8/1n6/3R4/8/8/4K3 b - - 0 1');
+      give(g, 'd4', 'Fortress');
+      return !mv(g, 'd8', 'd4') && !!mv(g, 'b5', 'd4');
+    }],
+    ['Fortress: guarding, it stands still', () => {
+      const g = A.create(V, '4k3/8/8/8/3R4/8/8/4K3 w - - 0 1');
+      give(g, 'd4', 'Fortress');
+      return !A.actions(g).some((a) => a.type === 'move' && a.m.from === q('d4'));
+    }],
+    ['Fortress: guarding, it gives no check', () => {
+      const g = A.create(V, '3k4/8/8/8/3R4/8/8/4K3 b - - 0 1');
+      const before = A.inCheck(g, 'b');
+      give(g, 'd4', 'Fortress');
+      return before && !A.inCheck(g, 'b') && !!mv(g, 'd8', 'd7');
+    }],
+    ['Fortress: switching to Free costs a turn, then it moves like a rook', () => {
+      let g = A.create(V, '4k3/8/8/8/3R4/8/8/4K3 w - - 0 1');
+      const u = give(g, 'd4', 'Fortress');
+      g = A.act(g, A.actions(g).find((a) => a.type === 'ability' && a.ab === 'mode'));
+      const ok = g.s.turn === 'b' && !g.units[u.id].st.guard;
+      g = A.act(g, mv(g, 'e8', 'f8'));
+      return ok && !!mv(g, 'd4', 'd8');
+    }],
+    ['Archess: shoots the first piece in each line, never the king', () => {
+      const g = A.create(V, '3k4/3r4/3p4/1p6/8/3Q4/8/4K3 w - - 0 1');
+      give(g, 'd3', 'Archess');
+      return shots(g) === 'b5 d6';
+    }],
+    ['Archess: a hit is a capture, the queen stays, once per game', () => {
+      let g = A.create(V, '3k4/8/8/1p6/8/3Q4/8/4K3 w - - 0 1');
+      give(g, 'd3', 'Archess');
+      g = A.act(g, A.actions(g).find((a) => a.ab === 'shoot' && a.target === q('b5')));
+      const ok = at(g, 'b5') === null && at(g, 'd3') === 'wQ' && g.trophies.w.length === 1 && g.s.halfmove === 0;
+      g = A.act(g, mv(g, 'd8', 'c8'));
+      return ok && shots(g) === '';
+    }],
+    ['Archess: the arrow stops at a guarding Fortress and shields what is behind', () => {
+      const g = A.create(V, '4k3/3r4/3r4/8/8/3Q4/8/4K3 w - - 0 1');
+      give(g, 'd3', 'Archess');
+      give(g, 'd6', 'Fortress');
+      return shots(g) === '';
+    }],
+    ['Archess vs Unicorn: the arrow costs a halo', () => {
+      let g = A.create(V, '4k3/8/8/1n6/8/3Q4/8/4K3 w - - 0 1');
+      give(g, 'd3', 'Archess');
+      const u = give(g, 'b5', 'Unicorn');
+      g = A.act(g, A.actions(g).find((a) => a.ab === 'shoot'));
+      return at(g, 'b5') === 'bN' && g.units[u.id].st.halo === 1;
+    }],
+    ['Cards: a card only goes on its piece type and costs a turn', () => {
+      let g = A.create(V);
+      g.hand.w = ['Unicorn'];
+      const plays = A.actions(g).filter((a) => a.type === 'card');
+      g = A.act(g, plays[0]);
+      const u = g.units[plays[0].unit];
+      return plays.length === 2 && u.t === 'N' && u.cls === 'Unicorn' && g.s.turn === 'b' && !g.hand.w.length;
+    }],
+    ['Cards: losing a piece (not a pawn) draws a card', () => {
+      let g = A.create(V, '4k3/8/8/3n4/8/8/8/3RK3 w - - 0 1');
+      g.deck.b = ['Fortress'];
+      g = A.act(g, mv(g, 'd1', 'd5'));
+      return g.hand.b.join() === 'Fortress';
+    }],
+  ];
+  function classTests() {
+    let bad = 0;
+    const el = document.getElementById('cls');
+    for (const [name, fn] of TESTS) {
+      let ok = false, err = '';
+      try { ok = fn(); } catch (e) { err = ' · ' + e.message; }
+      if (!ok) bad++;
+      el.insertAdjacentHTML('beforeend', `<tr><td>${name}${err}</td><td class="${ok ? 'ok' : 'bad'}">${ok ? 'pass' : 'fail'}</td></tr>`);
+    }
+    document.getElementById('sum2').innerHTML = bad ? `<span class="bad">${bad} failed</span>` : '<span class="ok">All classes behave as specified.</span>';
+  }
+</script>
+</body>
+</html>
