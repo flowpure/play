@@ -1,4 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="45" height="45" viewBox="0 0 45 45">
-  <!-- Pawn, refined: round joins, rounded base corners, base on the shared 39 line -->
-  <path fill="#fff" stroke="#000" stroke-width="1.5" stroke-linejoin="round" d="M22.5 9 C20.29 9 18.5 10.79 18.5 13 C18.5 13.89 18.79 14.71 19.28 15.38 C17.33 16.5 16 18.59 16 21 C16 23.03 16.94 24.84 18.41 26.03 C15.41 27.09 11 31.58 11 37.5 Q11 39 12.5 39 L32.5 39 Q34 39 34 37.5 C34 31.58 29.59 27.09 26.59 26.03 C28.06 24.84 29 23.03 29 21 C29 18.59 27.67 16.5 25.72 15.38 C26.21 14.71 26.5 13.89 26.5 13 C26.5 10.79 24.71 9 22.5 9 Z"/>
-</svg>
