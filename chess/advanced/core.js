@@ -52,6 +52,8 @@
     n.vortex = g.vortex.slice();
     n.used = Object.assign({}, g.used);
     n.log = g.log;
+    n.hit = false;
+    n.bounce = null;
     return n;
   }
 
@@ -61,9 +63,13 @@
   const innocent = (u) => !u.cls && u.kills === 0;
   const irredeemable = (u) => u.kills >= 2 || !u.soul || !!u.st.irredeemable;
   const crownSq = (g, c) => sqOf(g, g.crown[c]);
+  // fast classic test first; once classes are in play, confirm with the enemy's real (filtered) moves
   function inCheck(g, c) {
     const q = crownSq(g, c);
-    return q >= 0 && C.isAttacked(g.V, g.s, q, other(c));
+    if (q < 0 || !C.isAttacked(g.V, g.s, q, other(c))) return false;
+    if (!g.classy) return true;
+    const t = Object.assign({}, g, { s: Object.assign({}, g.s, { turn: other(c) }) });
+    return pseudo(t).some((m) => m.captured && (m.capSq != null ? m.capSq : m.to) === q);
   }
 
   /* ---------- moves ---------- */
@@ -84,10 +90,19 @@
   }
   const legalMoves = (g) => pseudo(g).filter((m) => !inCheck(applyMove(g, m), g.s.turn));
 
-  function capture(g, n, sq, by) {
+  // a strike: a halo absorbs it (returns false), otherwise the piece is captured (true)
+  function strike(n, sq, by) {
+    const v = n.units[n.at[sq]];
+    n.hit = true;
+    if (v.st.halo > 1) { v.st.halo--; return false; }
+    capture(n, sq, by);
+    return true;
+  }
+  function capture(n, sq, by) {
     const v = n.units[n.at[sq]];
     if (!v) return;
     n.at[sq] = null;
+    if (v.t !== 'P') drawCard(n, v.c);              // losing a piece (not a pawn) draws a card
     v.alive = false;
     if (by) { by.kills++; n.trophies[by.c].push(v.id); }
     if (irredeemable(v)) { v.where = 'vortex'; n.vortex.push(v.id); }
@@ -98,8 +113,12 @@
 
   function applyMove(g, m) {
     const n = clone(g), mover = n.units[n.at[m.from]];
+    if (m.captured && !strike(n, m.capSq != null ? m.capSq : m.to, mover)) {
+      endTurn(g, n);                                  // absorbed by a halo: the attacker bounces back
+      n.bounce = { from: m.from, to: m.to };
+      return n;
+    }
     n.s = C.makeMove(g.V, g.s, m);
-    if (m.captured) capture(g, n, m.capSq != null ? m.capSq : m.to, mover);
     n.at[m.from] = null;
     if (m.promo) {                                   // pawn leaves, a new innocent piece arrives on its home square record
       mover.alive = false; mover.where = 'promoted';
@@ -107,7 +126,12 @@
     } else n.at[m.to] = mover.id;
     if (m.kind === 'castle') { n.at[m.rookTo] = n.at[m.rookFrom]; n.at[m.rookFrom] = null; }
     n.quiet = m.captured ? 0 : g.quiet + 1;
+    quietDraw(n);
     return n;
+  }
+  // after 8 rounds without a capture, both players draw a card
+  function quietDraw(n) {
+    if (n.quiet && n.quiet % 16 === 0) { drawCard(n, 'w'); drawCard(n, 'b'); }
   }
 
   /* ---------- actions ---------- */
@@ -119,6 +143,7 @@
       const K = classes[a.card], u = n.units[a.unit];
       n.hand[c].splice(i, 1);
       u.cls = a.card;
+      n.classy = true;
       if (K.onGain) K.onGain(n, u);
     } else if (a.type === 'swap') {
       n.hand[c].splice(n.hand[c].indexOf(a.card), 1);
@@ -135,8 +160,9 @@
   function endTurn(g, n) {
     const s = g.s;
     n.s = Object.assign({}, n.s, { board: n.s.board === s.board ? s.board.slice() : n.s.board, turn: other(s.turn),
-      flags: Object.assign({}, n.s.flags, { ep: -1 }), halfmove: s.halfmove + 1, fullmove: s.fullmove + (s.turn === 'b' ? 1 : 0) });
-    n.quiet = g.quiet + 1;
+      flags: Object.assign({}, n.s.flags, { ep: -1 }), halfmove: n.hit ? 0 : s.halfmove + 1, fullmove: s.fullmove + (s.turn === 'b' ? 1 : 0) });
+    n.quiet = n.hit ? 0 : g.quiet + 1;
+    quietDraw(n);
   }
   // keep the classic board in step with units after an ability rearranges them
   function syncBoard(n) {
@@ -172,7 +198,7 @@
   function deal(g, R = Math.random, n = 3) {
     const all = Object.keys(classes).filter((k) => classes[k].card && !classes[k].card.hidden);
     for (const c of ['w', 'b']) {
-      g.deck[c] = shuffle(all.concat(all), R);
+      g.deck[c] = shuffle(all.flatMap((k) => [k, k, k, k]), R);
       for (let i = 0; i < n; i++) drawCard(g, c);
     }
     return g;
@@ -187,9 +213,11 @@
   function outcome(g, history) {
     const c = g.s.turn;
     if (!actions(g).length) return inCheck(g, c) ? { result: c === 'w' ? '0-1' : '1-0', reason: 'checkmate' } : { result: '1/2-1/2', reason: 'stalemate' };
-    return C.outcome(g.V, g.s, history);
+    // draws as classic (fifty moves, repetition, material), but never the classic mate test
+    for (const r of g.V.rules) { const o = r.outcome && r.outcome(g.s, g.V, history); if (o) return o; }
+    return null;
   }
 
   Object.assign(Adv, { create, spawn, clone, unitAt, sqOf, innocent, irredeemable, crownSq, inCheck, pseudo, legalMoves,
-    applyMove, capture, act, actions, endTurn, syncBoard, deal, drawCard, outcome });
+    applyMove, strike, capture, act, actions, endTurn, syncBoard, deal, drawCard, outcome });
 })(window);

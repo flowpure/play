@@ -17,6 +17,8 @@
 
   /* pieces/wP.svg, pieces/bK.svg … (Cburnett set) */
   const pieceImg = (p) => `<img class="pc" src="pieces/${p}.svg" alt="" draggable="false">`;
+  // advanced: a piece is a container (image + its look), so a class change moves, scales and tilts with the figure
+  const boardPiece = (p) => (ADV ? `<span class="pc"><img class="pi" src="pieces/${p}.svg" alt="" draggable="false"></span>` : pieceImg(p));
   'wb'.split('').forEach((c) => 'PNBRQK'.split('').forEach((t) => { new Image().src = `pieces/${c}${t}.svg`; }));
 
   /* ---------- state ---------- */
@@ -31,8 +33,15 @@
   /* the position on screen: live, or a point in the game you're browsing */
   const live = () => G.view === G.moves.length;
   const shown = () => (live()
-    ? { state: G.state, last: G.last }
-    : { state: G.snaps[G.view].state, last: G.view ? G.moves[G.view - 1].m : null });
+    ? { state: G.state, last: G.last, adv: G.adv }
+    : { state: G.snaps[G.view].state, last: G.view ? G.moves[G.view - 1].m : null, adv: G.snaps[G.view].adv });
+
+  /* advanced mode (hidden link ?advanced): pieces become individuals with classes, cards and abilities */
+  const ADV = new URLSearchParams(location.search).has('advanced') && window.Chess.Adv ? window.Chess.Adv : null;
+  if (ADV) root.classList.add('adv');
+  let pick = null;                              // { kind: 'card', card } or { kind: 'shoot', unit, acts }
+  const checked = (s, a) => (a ? ADV.inCheck(a, s.turn) : Core.inCheck(V, s, s.turn));
+  const royalSq = (s, a, c) => (a ? ADV.crownSq(a, c) : Core.royals(V, s, c)[0]);
 
   /* ---------- geometry ---------- */
   const cellPos = (sq) => (flipped ? [V.width - 1 - V.x(sq), V.y(sq)] : [V.x(sq), V.height - 1 - V.y(sq)]);
@@ -56,9 +65,10 @@
   }
 
   function renderSquares() {
-    const { state: s, last } = shown();
-    const checkSq = Core.inCheck(V, s, s.turn) ? Core.royals(V, s, s.turn)[0] : -1;
-    const targets = selected >= 0 && live() ? G.legal.filter((m) => m.from === selected) : [];
+    const { state: s, last, adv } = shown();
+    const checkSq = checked(s, adv) ? royalSq(s, adv, s.turn) : -1;
+    const targets = selected >= 0 && live() && !pick ? G.legal.filter((m) => m.from === selected) : [];
+    const picks = advPicks();
     cells.forEach((el, i) => {
       const r = Math.floor(i / V.width), c = i % V.width;
       const sq = flipped ? V.sq(V.width - 1 - c, r) : V.sq(c, V.height - 1 - r);
@@ -69,6 +79,7 @@
       const t = targets.find((m) => m.to === sq);
       if (t && !t.captured) cls += ' dot' + (sq === aimSq ? ' aim' : '');
       else if (t && t.kind === 'ep') cls += ' ep' + (sq === aimSq ? ' aim' : '');   // en passant: the square you land on gets a ring
+      if (picks.has(sq) && !picks.get(sq)) cls += ' pick';                    // card target: an empty-looking ring
       if (el.className !== cls) el.className = cls;
       const label = (c === 0 ? `<i class="rk">${y + 1}</i>` : '') + (r === V.height - 1 ? `<i class="fl">${V.files[x]}</i>` : '');
       if (el.dataset.label !== label) { el.innerHTML = label; el.dataset.label = label; }
@@ -77,7 +88,9 @@
     // capturable pieces pulse themselves (en passant: the pawn that would be taken)
     const prey = new Map();
     for (const m of targets) if (m.captured) prey.set(m.capSq != null ? m.capSq : m.to, m.to === aimSq);
+    for (const [sq, foe] of picks) if (foe) prey.set(sq, sq === aimSq);       // arrow targets pulse like prey
     for (const [sq, o] of els) {
+      o.el.classList.toggle('elig', picks.has(sq) && !picks.get(sq));          // pieces a card can go on
       const on = prey.has(sq);
       o.el.classList.toggle('prey', on);
       o.el.classList.toggle('aim', on && prey.get(sq));
@@ -89,6 +102,11 @@
     wrap.classList.toggle('can', !!canMove());
     wrap.classList.toggle('past', !live());
     syncPulses();
+    renderMarks();
+    renderZone();
+    renderAim();
+    renderGraves();
+    renderInspect();
   }
 
   function setAim(sq) {
@@ -1225,7 +1243,7 @@
     const el = sized(document.createElement('div'));
     el.className = 'piece in';
     el.style.transition = 'none';
-    el.innerHTML = pieceImg(p);
+    el.innerHTML = boardPiece(p);
     place(el, sq);
     layerEl.appendChild(el);
     el.getBoundingClientRect();
@@ -1260,7 +1278,7 @@
       if (best != null) {
         const o = pool.get(best);
         pool.delete(best);
-        if (o.p !== p) { o.p = p; setTimeout(() => { o.el.innerHTML = pieceImg(p); }, MS * 0.6); }
+        if (o.p !== p) { o.p = p; setTimeout(() => { o.el.innerHTML = boardPiece(p); }, MS * 0.6); }
         o.el.classList.add('moving');
         setTimeout(() => o.el.classList.remove('moving'), MS + 320);
         els.set(sq, o);
@@ -1277,7 +1295,7 @@
     const dc = capture ? cellPos(capSq)[0] - cellPos(move.from)[0] : 0;
     const dir = !capture ? 0 : dc !== 0 ? Math.sign(dc) : (cellPos(capSq)[0] < V.width / 2 ? -1 : 1);
     // the slide takes longer the further it goes; a drag only has its drop left
-    const T = move ? slideTime(move.from, move.to) : MS;
+    const T = move ? (move.kind === 'shot' ? shotTime(move) : slideTime(move.from, move.to)) : MS;
     const approach = dragged ? DROP : T;
     if (mover) mover.el.style.transitionDuration = T + 'ms';
     const entry = capture ? G.moves[G.view - 1] : null;
@@ -1316,7 +1334,8 @@
       o.el.classList.add('dead');
       o.el.classList.remove('prey', 'aim', 'sel');
       if (capture) {
-        if (level === 2) stomped(o, hit);
+        if (move.kind === 'shot') shotFly(o, move, hit);           // the arrow throws it backwards, off the screen
+        else if (level === 2) stomped(o, hit);
         else if (level === 3) burn(o, dir, approach, hit);
         else if (level === 10 && bomb) swallowed(o, dir, approach, bomb.boom);
         else if (level === 8 && bomb) { pendingTomb = G.view - 1; buried(o, sq, dir, approach, bomb.boom, mover); }
@@ -1509,6 +1528,7 @@
       : `<span>Combo: capture to start one</span>`;
     const turn = mine ? live() && !G.over && !G.thinking && moved() : live() && !G.over && G.thinking;
     if (turn) h += `<span class="t">${mine ? 'Your move' : 'Thinking…'}</span>`;
+    if (ADV) h += graveTip(side);
     return h;
   }
   function dodgeStickers() {}
@@ -1551,7 +1571,7 @@
     let status = '';
     if (!live()) status = `Move ${G.view} of ${G.moves.length}`;
     else if (G.over) status = G.over.reason === 'resignation' ? 'Resigned' : G.over.result === '1/2-1/2' ? 'Draw' : 'Checkmate';
-    else if (!G.thinking) status = Core.inCheck(V, G.state, G.player) ? 'Check' : moved() ? 'Your move' : '';
+    else if (!G.thinking) status = pick ? (pick.kind === 'shoot' ? 'Pick a target' : pick.kind === 'card' ? 'Pick a piece' : 'Tap it to confirm') : checked(G.state, G.adv) && G.state.turn === G.player ? 'Check' : moved() ? 'Your move' : '';
     btn.textContent = G.over ? 'New game' : moved() ? 'Resign' : G.player === 'w' ? 'Play as black' : 'Play as white';
     btn.disabled = !G.over && G.thinking && moved();
     $('status').textContent = live() && !G.over ? '' : status;          // the bar only speaks when browsing or when it's over
@@ -1621,7 +1641,7 @@
     render(step, false);
   }
 
-  const render = (move, dragged) => { syncPieces(move, dragged); renderSquares(); renderScars(); renderBar(); renderMoves(); renderBanner(); };
+  const render = (move, dragged) => { syncPieces(move, dragged); renderSquares(); renderScars(); renderBar(); renderMoves(); renderBanner(); if (ADV) renderHand(); };
 
   /* ---------- end of game: a comic panel slams onto the board while the pieces act it out ----------
      win: ink confetti, your pieces hop in a wave, their king tips over, a crown stamps onto yours
@@ -1848,15 +1868,508 @@
     endShow(kind);
   }
 
+  /* ---------- advanced: cards, abilities, looks ---------- */
+  const CARD_C = { Q: 'gold', N: 'pink', R: 'blue', B: 'gold', P: 'blue', K: 'gold' };
+  const PNAME = { P: 'Pawn', N: 'Knight', B: 'Bishop', R: 'Rook', Q: 'Queen', K: 'King' };
+  const cardType = (k) => ADV.classes[k].card.on[0];
+  const val = (v, u) => (typeof v === 'function' ? v(u) : v);
+  function advActs() { G.acts = ADV && !G.over ? ADV.actions(G.adv).filter((a) => a.type !== 'move') : []; }
+  const refresh = () => { renderSquares(); renderBar(); renderHand(); };
+
+  // squares the board highlights while something is being picked: true = target (pulses like prey), false = piece (bobs)
+  function advPicks() {
+    const out = new Map();
+    if (!ADV || !pick || !live()) return out;
+    if (pick.kind === 'card') { for (const a of G.acts) if (a.type === 'card' && a.card === pick.card) out.set(ADV.sqOf(G.adv, a.unit), false); }
+    else if (pick.kind === 'shoot') for (const a of pick.acts) out.set(a.target, true);
+    else out.set(ADV.sqOf(G.adv, pick.unit), false);
+    return out;
+  }
+  // tapping the board while picking: the right square plays it, anything else cancels
+  function pickAt(sq) {
+    let a = null;
+    if (sq >= 0) {
+      if (pick.kind === 'card') a = G.acts.find((x) => x.type === 'card' && x.card === pick.card && ADV.sqOf(G.adv, x.unit) === sq);
+      else if (pick.kind === 'shoot') a = pick.acts.find((x) => x.target === sq);
+      else if (ADV.sqOf(G.adv, pick.unit) === sq) a = pick.act;
+    }
+    if (a) return commitAct(a);
+    pick = null;
+    refresh();
+  }
+
+  /* looks: a class changes the piece itself. Image and change live in one element, so they scale, tilt and hop together.
+     Drawn in the piece's own 45-unit space, with its stroke, so the change reads as part of the figure. */
+  const INKC = '#141416';
+  const ln = (d, w, c) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const shape = (d, fill) => `<path d="${d}" fill="${fill}" stroke="${INKC}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const halo = (cls) => `<g class="halo${cls}"><ellipse cx="22.6" cy="5.4" rx="5.4" ry="1.65" transform="rotate(15 22.6 5.4)" fill="none" stroke="${INKC}" stroke-width="3.5"/>`
+    + `<ellipse cx="22.6" cy="5.4" rx="5.4" ry="1.65" transform="rotate(15 22.6 5.4)" fill="none" stroke="#ffd60a" stroke-width="1.5"/></g>`;
+  // the bow on the Archess's back: woven pink wood, a leather grip in the middle, the string behind her
+  const BOW = 'M31 1.2 Q-5 -5 1.2 31';
+  function bowBack(spent) {
+    let h = `<path d="${BOW}" fill="none" stroke="${INKC}" stroke-width="4.3" stroke-linecap="round"/>`
+      + `<path d="${BOW}" fill="none" stroke="#ff4fae" stroke-width="2.3" stroke-linecap="round"/>`
+      + `<path d="${BOW}" fill="none" stroke="#ffa6d5" stroke-width=".75" stroke-linecap="round" stroke-dasharray="1.1 1.3"/>`
+      + `<path d="M7.6 4.2 L4.2 7.6" stroke="${INKC}" stroke-width="4.6" stroke-linecap="round"/>`
+      + `<path d="M7.6 4.2 L4.2 7.6" stroke="#9a5a33" stroke-width="2.7" stroke-linecap="round"/>`
+      + ln('M6.4 4.2 L7.6 5.4 M5.3 5.3 L6.5 6.5 M4.2 6.4 L5.4 7.6', 0.55, INKC);
+    h += spent
+      ? ln('M31 1.2 Q27.6 3.1 28.4 6.2', 0.75, INKC) + ln('M1.2 31 Q3.1 27.6 6.2 28.4', 0.75, INKC)
+      : ln('M31 1.2 L1.2 31', 0.75, INKC);
+    return h;
+  }
+  function lookSvg(u, adv, prev) {
+    const dark = u.c === 'b', seam = dark ? '#f4f4f6' : INKC;
+    let h = '', back = '';
+    if (u.cls === 'Unicorn') {
+      // a horn from the forehead, pointing forward and up; the halo rests behind it, by the ears
+      if (u.st.halo > 1) h += halo('');
+      else if (prev && /^Unicorn,2/.test(prev)) h += halo(' fall');      // the second life just went: the halo drops off
+      h += shape('M12.1 13.5 L15.7 10.4 L6 2.4 Z', '#ffd60a') + ln('M11.5 9.3 L13.5 8.1 M9.2 6.7 L10.7 5.8', 1, INKC);
+    } else if (u.cls === 'Fortress') {
+      // stone courses on the tower; guarding: a closed blue gate and a pennant; free: the gate stands open
+      h += ln('M15.8 20.7 H19.4 M23.2 20.7 H29.2 M15.7 24.3 H17.3 M27.7 24.3 H29.3', 1, seam);
+      if (u.st.guard) {
+        h += shape('M19.3 29.5 V25 Q22.5 20.4 25.7 25 V29.5 Z', '#4fc6ff') + ln('M21.4 23.2 V29.5 M23.6 23.2 V29.5 M19.5 26.9 H25.5', 1, INKC)
+          + ln('M22.5 9 V2.2', 1.4, INKC) + shape('M22.5 2.4 L28.8 4.1 L22.5 5.9 Z', '#4fc6ff');
+      } else h += shape('M19.3 29.5 V25 Q22.5 20.4 25.7 25 V29.5 Z', dark ? '#6a6a72' : INKC);
+    } else if (u.cls === 'Archess') {
+      // strapped to her back, diagonally; the strap crosses her front; once she has shot, the string is broken
+      back = bowBack(adv.used[u.id + ':shoot']);
+      h += `<path d="M11.8 27.4 Q22 29.6 33.8 36.4" fill="none" stroke="${INKC}" stroke-width="2.9" stroke-linecap="round"/>`
+        + `<path d="M11.8 27.4 Q22 29.6 33.8 36.4" fill="none" stroke="#9a5a33" stroke-width="1.4" stroke-linecap="round"/>`;
+    }
+    return (back ? `<svg class="look back" viewBox="0 0 45 45" overflow="visible">${back}</svg>` : '')
+      + `<svg class="look" viewBox="0 0 45 45" overflow="visible">${h}</svg>`;
+  }
+  const lookKey = (u, adv) => (u && u.cls ? [u.cls, u.st.halo || 0, u.st.guard ? 1 : 0, adv.used[u.id + ':shoot'] ? 1 : 0].join() : '');
+  function renderMarks() {
+    if (!ADV) return;
+    const adv = shown().adv;
+    for (const [sq, o] of els) {
+      const pc = o.el.firstElementChild;
+      if (!pc || pc.tagName === 'IMG') continue;
+      const u = ADV.unitAt(adv, sq), key = lookKey(u, adv), prev = pc.dataset.look || '';
+      if (prev === key) continue;
+      pc.dataset.look = key;
+      pc.querySelectorAll('.look').forEach((n) => n.remove());
+      if (!key) continue;
+      const tmp = document.createElement('span');
+      tmp.innerHTML = lookSvg(u, adv, live() ? prev : '');
+      for (const n of [...tmp.children]) {
+        if (n.classList.contains('back')) pc.insertBefore(n, pc.firstChild); else pc.appendChild(n);   // behind or in front of the figure
+      }
+    }
+  }
+
+  /* the guarding Fortress: one hatched ring over all closed squares, slowly rolling */
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const zoneEl = document.createElementNS(SVGNS, 'svg');
+  zoneEl.setAttribute('class', 'zonefx');
+  zoneEl.setAttribute('viewBox', `0 0 ${V.width} ${V.height}`);
+  zoneEl.innerHTML = `<defs><pattern id="hatch" patternUnits="userSpaceOnUse" width=".19" height="1" patternTransform="rotate(-45)">`
+    + `<rect width=".075" height="1" fill="#4fc6ff" opacity=".5"/>`
+    + (still ? '' : `<animateTransform attributeName="patternTransform" type="translate" additive="sum" from="0 0" to=".19 0" dur="3.4s" repeatCount="indefinite"/>`)
+    + `</pattern></defs><g class="z"></g>`;
+  const aimEl = document.createElementNS(SVGNS, 'svg');
+  aimEl.setAttribute('class', 'aimfx');
+  aimEl.setAttribute('viewBox', `0 0 ${V.width} ${V.height}`);
+  if (ADV) { wrap.insertBefore(zoneEl, layerEl); wrap.insertBefore(aimEl, layerEl); }
+  let zoneKey = '';
+  function renderZone() {
+    if (!ADV) return;
+    const adv = shown().adv, cells = new Set(), centers = new Set();
+    for (const id in adv.units) {
+      const u = adv.units[id];
+      if (u.cls !== 'Fortress' || !u.st.guard || u.where !== 'board') continue;
+      const [c, r] = cellPos(ADV.sqOf(adv, u.id));
+      centers.add(c + ',' + r);
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+        const x = c + dx, y = r + dy;
+        if (x >= 0 && y >= 0 && x < V.width && y < V.height) cells.add(x + ',' + y);
+      }
+    }
+    for (const k of centers) cells.delete(k);
+    const key = [...cells].join(' ');
+    if (key === zoneKey) return;
+    zoneKey = key;
+    // fill: every cell with the same pattern in board space, so the stripes run on across squares without seams
+    // edge: only the sides that face outside the ring, drawn as one outline
+    let fill = '', edge = '';
+    for (const k of cells) {
+      const [x, y] = k.split(',').map(Number);
+      fill += `M${x} ${y}h1v1h-1z`;
+      if (!cells.has(x + ',' + (y - 1))) edge += `M${x} ${y}h1`;
+      if (!cells.has(x + ',' + (y + 1))) edge += `M${x} ${y + 1}h1`;
+      if (!cells.has((x - 1) + ',' + y)) edge += `M${x} ${y}v1`;
+      if (!cells.has((x + 1) + ',' + y)) edge += `M${x + 1} ${y}v1`;
+    }
+    zoneEl.querySelector('.z').innerHTML = cells.size
+      ? `<path d="${fill}" fill="url(#hatch)"/>`
+      : '';
+  }
+
+  /* aiming the arrow: a dotted line to every target, the one under your finger drawn solid with a crosshair */
+  let aimHover = -1;
+  function renderAim() {
+    if (!ADV) return;
+    if (!pick || pick.kind !== 'shoot' || !live()) { if (aimEl.firstChild) aimEl.innerHTML = ''; return; }
+    const [c0, r0] = cellPos(ADV.sqOf(G.adv, pick.unit));
+    let h = '';
+    for (const a of pick.acts) {
+      const [c1, r1] = cellPos(a.target), hot = a.target === aimHover, len = Math.hypot(c1 - c0, r1 - r0);
+      const ux = (c1 - c0) / len, uy = (r1 - r0) / len;
+      const x0 = c0 + 0.5 + ux * 0.42, y0 = r0 + 0.5 + uy * 0.42, x1 = c1 + 0.5 - ux * 0.34, y1 = r1 + 0.5 - uy * 0.34;
+      h += `<path d="M${x0} ${y0}L${x1} ${y1}" class="${hot ? 'hot' : ''}"/>`;
+      if (hot) h += `<g class="cross" transform="translate(${c1 + 0.5} ${r1 + 0.5})"><circle r=".36"/><path d="M0 -.5V-.2M0 .2V.5M-.5 0H-.2M.2 0H.5"/></g>`;
+    }
+    aimEl.innerHTML = h;
+  }
+  wrap.addEventListener('pointermove', (e) => {
+    if (!pick || pick.kind !== 'shoot') return;
+    const sq = sqAt(e.clientX, e.clientY), t = pick.acts.some((a) => a.target === sq) ? sq : -1;
+    if (t !== aimHover) { aimHover = t; renderAim(); }
+  });
+
+  /* the hand: a fan under the board. It opens as you come near; the card you point at comes forward.
+     Tap a card to pick it up, then tap the piece: that plays it. A selected classed piece adds its abilities as action cards. */
+  const handEl = $('hand');
+  const fanEl = document.createElement('div');
+  fanEl.className = 'fan';
+  const foeEl = document.createElement('div');
+  foeEl.className = 'foehand';
+  /* the inspector: beside the board, never over it. It shows the picked card, or a piece's card after you rest on it,
+     plus every keyword that card uses. Card layout is always the same: head, rules, keyword footer. */
+  const inspEl = document.createElement('div');
+  inspEl.className = 'inspect';
+  inspEl.hidden = true;
+  if (ADV && handEl) { handEl.appendChild(fanEl); wrap.appendChild(foeEl); wrap.appendChild(inspEl); }
+  const TERMS = {
+    Once: 'Usable once per game by this piece.',
+    Passive: 'Always on. Costs nothing.',
+    Mode: 'Two states. Switching costs your turn.',
+    Action: 'Costs your turn, like a move.',
+    Blessed: 'Needs two strikes to die. The first costs the halo and bounces the attacker back.',
+    Enchanted: 'Ignores all effects.',
+    Effect: 'Anything that changes a piece without capturing it: marriage, potions, spells.',
+    Strike: 'An attack that would capture.',
+    Ballistics: 'Captures from a distance without moving. Counts as a normal capture.',
+    Royal: 'The piece that carries the crown. Checkmate it to win. Abilities never hit it.',
+    Trophy: 'An enemy piece you captured. Trophies pay for resurrections.',
+  };
+  const term = (w) => (TERMS[w] ? w : TERMS[w.replace(/s$/, '')] ? w.replace(/s$/, '') : null);
+  const rich = (s) => s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\{(\w+)\}/g, '<em class="kw">$1</em>');
+  const termsIn = (lines, keys) => [...new Set(keys.concat(lines.flatMap((l) => [...l.matchAll(/\{(\w+)\}/g)].map((m) => m[1]))).map(term).filter(Boolean))];
+  const face = (side, t, name, type, lines, keys) => `<span class="top">${pieceImg(side + t)}<span><b>${name}</b><small>${type}</small></span></span>`
+    + `<ul>${lines.map((l) => `<li>${rich(l)}</li>`).join('')}</ul>`
+    + `<span class="keys">${keys.map((k) => `<em>${k}</em>`).join('')}</span>`;
+  const cardFace = (k, side) => { const K = ADV.classes[k], t = cardType(k); return face(side, t, K.name, PNAME[t], K.card.lines, K.card.keys); };
+  function actSpec(u, ab) {
+    const A = ADV.classes[u.cls].abilities[ab];
+    const lines = [val(A.hint, u)], keys = ['Action'].concat(A.once ? ['Once'] : []).concat(ab === 'shoot' ? ['Ballistics'] : []);
+    return { name: val(A.label, u), type: u.cls, lines, keys };
+  }
+  const actFace = (u, ab) => { const s = actSpec(u, ab); return face(u.c, u.t, s.name, s.type, s.lines, s.keys); };
+  function stateOf(u, adv) {
+    const mine = u.c === G.player ? 'Yours' : 'Opponent';
+    if (u.cls === 'Unicorn') return `${mine} · ${u.st.halo > 1 ? 'Halo intact: two lives' : 'Halo gone: last life'}`;
+    if (u.cls === 'Fortress') return `${mine} · ${u.st.guard ? 'Guarding' : 'Free'}`;
+    if (u.cls === 'Archess') return `${mine} · ${adv.used[u.id + ':shoot'] ? 'Arrow spent' : 'Arrow ready'}`;
+    return mine;
+  }
+  function inspectHtml() {
+    if (!ADV || !G) return '';
+    const me = G.player, foe = me === 'w' ? 'b' : 'w', adv = shown().adv;
+    let card = '', terms = [], state = '';
+    const ofCard = (k, side) => { const K = ADV.classes[k]; card = `<div class="card ink-${CARD_C[cardType(k)]}">${cardFace(k, side)}</div>`; terms = termsIn(K.card.lines, K.card.keys); };
+    if (pick && live()) {
+      if (pick.kind === 'card') ofCard(pick.card, me);
+      else {
+        const u = G.adv.units[pick.unit], ab = pick.kind === 'shoot' ? 'shoot' : pick.act.ab, s = actSpec(u, ab);
+        card = `<div class="card act">${actFace(u, ab)}</div>`;
+        terms = termsIn(s.lines, s.keys);
+      }
+    } else if (chipK) { ofCard(chipK, foe); state = 'Opponent · in hand'; }
+    else if (hoverUnit && selected < 0) {
+      const u = adv.units[hoverUnit];
+      if (!u || !u.cls || u.where !== 'board') return '';
+      ofCard(u.cls, u.c);
+      state = stateOf(u, adv);
+    }
+    if (!card) return '';
+    return (state ? `<p class="state">${state}</p>` : '') + card
+      + `<dl>${terms.map((t) => `<div><dt>${t}</dt><dd>${TERMS[t]}</dd></div>`).join('')}</dl>`;
+  }
+  function renderInspect() {
+    if (!ADV) return;
+    const h = inspectHtml();
+    inspEl.hidden = !h;
+    if (inspEl.dataset.h !== h) { inspEl.dataset.h = h; inspEl.innerHTML = h; }
+  }
+  // resting on a classed piece for a moment shows its card; passing over the board doesn't
+  const REST = 900;
+  let hoverWant = null, hoverUnit = null, hoverTimer = 0, chipK = null;
+  wrap.addEventListener('pointermove', (e) => {
+    if (!ADV || !G) return;
+    const sq = sqAt(e.clientX, e.clientY), u = sq >= 0 ? ADV.unitAt(shown().adv, sq) : null, id = u && u.cls ? u.id : null;
+    if (id === hoverWant) return;
+    hoverWant = id;
+    clearTimeout(hoverTimer);
+    if (hoverUnit !== null) { hoverUnit = null; renderInspect(); }
+    if (id !== null) hoverTimer = setTimeout(() => { hoverUnit = id; renderInspect(); }, REST);
+  });
+  wrap.addEventListener('pointerleave', () => { hoverWant = null; clearTimeout(hoverTimer); if (hoverUnit !== null) { hoverUnit = null; renderInspect(); } });
+
+  function actUnit() {
+    if (pick && pick.unit) return G.adv.units[pick.unit];
+    return selected >= 0 && live() ? ADV.unitAt(G.adv, selected) : null;
+  }
+  function renderHand() {
+    if (!ADV || !handEl) return;
+    handEl.hidden = false;
+    const adv = shown().adv, me = G.player, foe = me === 'w' ? 'b' : 'w', can = live() && canMove();
+    const items = adv.hand[me].map((k) => ({ kind: 'card', k, t: cardType(k) }));
+    const u = can ? actUnit() : null;
+    if (u && u.c === me && u.cls) {
+      const abs = [...new Set(G.acts.filter((a) => a.type === 'ability' && a.unit === u.id).map((a) => a.ab))];
+      for (const ab of abs) items.push({ kind: 'act', ab, u, t: u.t });
+    }
+    const n = items.length;
+    const html = items.map((it, i) => {
+      const x = i - (n - 1) / 2, st = `--x:${x};--x2:${(x * x).toFixed(2)};--i:${i}`;
+      if (it.kind === 'card') {
+        const on = pick && pick.kind === 'card' && pick.card === it.k;
+        const usable = can && G.acts.some((a) => a.type === 'card' && a.card === it.k);
+        return `<button class="card ink-${CARD_C[it.t]}${on ? ' on' : ''}${usable ? '' : ' idle'}" style="${st}" data-card="${it.k}"${can ? '' : ' aria-disabled="true"'}>`
+          + cardFace(it.k, me) + (on ? `<span class="swap" data-swap="${it.k}">Swap</span>` : '') + '</button>';
+      }
+      const on = pick && pick.unit === it.u.id && (pick.kind === 'shoot' ? it.ab === 'shoot' : pick.act && pick.act.ab === it.ab);
+      return `<button class="card act${on ? ' on' : ''}" style="${st}" data-ab="${it.ab}" data-unit="${it.u.id}">${actFace(it.u, it.ab)}</button>`;
+    }).join('') || '<span class="none">No cards</span>';
+    if (fanEl.dataset.h !== html) { fanEl.dataset.h = html; fanEl.innerHTML = html; fanEl.style.setProperty('--n', n); hot(-1); }
+    fanEl.classList.toggle('off', !can);
+    fanEl.classList.toggle('picking', !!pick);
+    const chips = adv.hand[foe].map((k) => `<span class="chip ink-${CARD_C[cardType(k)]}" data-k="${k}">${pieceImg(foe + cardType(k))}<b>${ADV.classes[k].name}</b></span>`).join('');
+    if (foeEl.dataset.h !== chips) { foeEl.dataset.h = chips; foeEl.innerHTML = chips; }
+    renderInspect();
+  }
+  // the card you point at comes forward, its neighbours step aside
+  function hot(i) {
+    fanEl.querySelectorAll('.card').forEach((c, j) => { c.classList.toggle('hot', j === i); c.style.setProperty('--push', i < 0 || j === i ? 0 : j < i ? -1 : 1); });
+  }
+  fanEl.addEventListener('pointerover', (e) => { const c = e.target.closest('.card'); if (c) hot([...fanEl.children].indexOf(c)); });
+  fanEl.addEventListener('pointerleave', () => hot(-1));
+  addEventListener('pointermove', (e) => {
+    if (!ADV) return;
+    const r = fanEl.getBoundingClientRect(), reach = r.height * PHI;
+    const d = Math.hypot(Math.max(r.left - e.clientX, 0, e.clientX - r.right), Math.max(r.top - e.clientY, 0, e.clientY - r.bottom));
+    fanEl.classList.toggle('near', d < reach);
+  }, { passive: true });
+  fanEl.addEventListener('click', (e) => {
+    const sw = e.target.closest('[data-swap]'), c = e.target.closest('.card');
+    if (!c || !canMove() || !live()) return;
+    if (sw) { const a = G.acts.find((x) => x.type === 'swap' && x.card === sw.dataset.swap); if (a) commitAct(a); return; }
+    if (c.dataset.card) {
+      pick = pick && pick.kind === 'card' && pick.card === c.dataset.card ? null : { kind: 'card', card: c.dataset.card };
+      selected = -1;
+    } else {
+      const id = +c.dataset.unit, ab = c.dataset.ab;
+      const acts = G.acts.filter((a) => a.type === 'ability' && a.unit === id && a.ab === ab);
+      const same = pick && pick.unit === id && (pick.kind === 'shoot' || (pick.act && pick.act.ab === ab));
+      pick = same ? null : ab === 'shoot' ? { kind: 'shoot', unit: id, acts } : { kind: 'ability', unit: id, act: acts[0] };
+      if (!pick) selected = -1;
+      aimHover = -1;
+    }
+    hot(-1);                                         // the picked card drops back into the fan; the inspector shows it in full
+    refresh();
+  });
+  // the opponent's open hand: chips above the board; pointing at one shows its card in the inspector
+  foeEl.addEventListener('pointerover', (e) => { const c = e.target.closest('.chip'); if (c && chipK !== c.dataset.k) { chipK = c.dataset.k; renderInspect(); } });
+  foeEl.addEventListener('pointerleave', () => { chipK = null; renderInspect(); });
+
+  /* the Graveyard at each corner sticker: own dead pieces, matte; Vortex pieces swirled apart */
+  function renderGraves() {
+    if (!ADV) return;
+    const adv = shown().adv;
+    for (const [id, side] of [['tallyMe', G.player], ['tallyFoe', G.player === 'w' ? 'b' : 'w']]) {
+      const t = $(id);
+      let g = t.querySelector('.grave');
+      if (!g) { g = document.createElement('span'); g.className = 'grave'; t.appendChild(g); }
+      const dead = adv.grave[side].map((i) => adv.units[i].t), gone = adv.vortex.map((i) => adv.units[i]).filter((u) => u.c === side).map((u) => u.t);
+      const row = (ts, cls) => ts.slice(0, 6).map((p) => `<span class="${cls}">${pieceImg(side + p)}</span>`).join('') + (ts.length > 6 ? `<em>+${ts.length - 6}</em>` : '');
+      const h = dead.length || gone.length
+        ? `<i class="rip"><svg viewBox="0 0 20 22"><path d="M3 21 V9 Q3 2 10 2 Q17 2 17 9 V21 Z" fill="#c6c6ce" stroke="${INKC}" stroke-width="1.8" stroke-linejoin="round"/><path d="M7.2 9.8 H12.8 M10 7 V14" stroke="${INKC}" stroke-width="1.6" stroke-linecap="round"/></svg></i>${row(dead, 'd')}${gone.length ? '<span class="vx">' + row(gone, 'v') + '</span>' : ''}`
+        : '';
+      if (g.dataset.h !== h) { g.dataset.h = h; g.innerHTML = h; }
+    }
+  }
+  function graveTip(side) {
+    const adv = shown().adv;
+    const dead = adv.grave[side].length, gone = adv.vortex.filter((i) => adv.units[i].c === side).length;
+    let h = '';
+    if (dead) h += `<span>Graveyard <em>${dead}</em> captured, can come back</span>`;
+    if (gone) h += `<span>Vortex <em>${gone}</em> gone for good</span>`;
+    return h;
+  }
+  /* a card or an ability: costs the turn like a move */
+  function commitAct(a) {
+    const wasLive = live(), me = G.state.turn, before = G.adv;
+    G.snaps.push({ state: G.state, keys: G.keys.length, last: G.last, adv: before });
+    const next = ADV.act(before, a);
+    const u = a.unit ? before.units[a.unit] : null, at = u ? ADV.sqOf(before, u.id) : -1;
+    let m = null, took = false, san;
+    if (a.type === 'card') san = `${a.card} ${Core.sqName(V, at)}`;
+    else if (a.type === 'swap') san = 'Swap';
+    else if (a.ab === 'shoot') {
+      took = !next.at[a.target];
+      m = { from: at, to: a.target, piece: u.c + u.t, captured: before.s.board[a.target], capSq: a.target, kind: 'shot' };
+      san = `${u.t}↣${Core.sqName(V, a.target)}`;
+    } else san = `${u.t}${Core.sqName(V, at)} ${next.units[u.id].st.guard ? 'Guard' : 'Free'}`;
+    const cb = bumpCombo(me, took);
+    G.moves.push({ san, color: me, captured: took, m: took ? m : null, level: took ? cb[me] : 0, combos: cb, revenge: false, act: a });
+    if (me === G.player) G.justTookBack = false;
+    settle(next, m);
+    if (wasLive && m) arrowFx(m);
+    render(wasLive && took ? m : null, false);
+    if (wasLive && m && !took) later(shotTime(m), () => {           // the halo took it: knocked back, then a shake
+      const o = els.get(m.to), { ux, uy } = shotDir(m);
+      if (o) anim(o.el.firstElementChild, [{ transform: "none" }, { transform: `translate(${ux * 22}%, ${uy * 22}%) rotate(${ux * 9}deg)`, offset: 0.25 }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(.2,1.4,.4,1)" });
+    });
+    if (!G.over && G.state.turn !== G.player) engineMove();
+  }
+
+  /* the shot: tension (the queen leans back, the arrow trembles), a quick release, a punchy impact.
+     A kill throws the piece backwards along the line and off the screen; a halo only knocks it back. */
+  const TENSE = 340;
+  const shotFlight = (m) => { const [c0, r0] = cellPos(m.from), [c1, r1] = cellPos(m.to); return Math.round(70 + 22 * Math.hypot(c1 - c0, r1 - r0)); };
+  const shotTime = (m) => TENSE + shotFlight(m);
+  function shotDir(m) {
+    const [c0, r0] = cellPos(m.from), [c1, r1] = cellPos(m.to), len = Math.hypot(c1 - c0, r1 - r0);
+    return { c0, r0, c1, r1, len, ux: (c1 - c0) / len, uy: (r1 - r0) / len, ang: (Math.atan2(r1 - r0, c1 - c0) * 180) / Math.PI };
+  }
+  function arrowFx(m) {
+    const T = shotTime(m), F = shotFlight(m), { c0, r0, c1, r1, ux, uy, ang } = shotDir(m), k = (ms) => ms / T;
+    const svg = document.createElementNS(SVGNS, 'svg');
+    svg.setAttribute('class', 'arrowfx');
+    svg.setAttribute('viewBox', `0 0 ${V.width} ${V.height}`);
+    // a fat arrow pointing +x with its tip at 0: ink shaft, broad head, pink paper fletching
+    svg.innerHTML = `<g><path class="trail" d="M-2.2 0 L-.95 0" stroke="${INK}" stroke-width=".07" stroke-linecap="round" opacity="0"/>`
+      + `<path d="M-.92 -.035 L-.26 -.045 L-.26 .045 L-.92 .035 Z" fill="${INK}" stroke="${INK}" stroke-width=".03" stroke-linejoin="round"/>`
+      + `<path d="M.02 0 L-.32 -.15 Q-.24 0 -.32 .15 Z" fill="${INK}" stroke="${INK}" stroke-width=".035" stroke-linejoin="round"/>`
+      + `<path d="M-.66 0 L-.9 -.13 L-1.02 -.11 L-.84 0 L-1.02 .11 L-.9 .13 Z" fill="#ff4fae" stroke="${INK}" stroke-width=".03" stroke-linejoin="round"/></g>`;
+    layerEl.appendChild(svg);
+    const g = svg.firstChild;
+    const at = (d, off = 0) => `translate(${c0 + 0.5 + ux * d + -uy * off}px, ${r0 + 0.5 + uy * d + ux * off}px) rotate(${ang}deg)`;
+    const x1 = c1 + 0.5 - ux * 0.2, y1 = r1 + 0.5 - uy * 0.2;
+    anim(g, [
+      { transform: at(0.5), opacity: 0 },
+      { transform: at(0.4), opacity: 1, offset: k(90) },
+      { transform: at(0.24, 0.012), offset: k(TENSE * 0.55) },          // drawn back, trembling
+      { transform: at(0.22, -0.012), offset: k(TENSE * 0.75) },
+      { transform: at(0.2, 0.01), offset: k(TENSE), easing: 'cubic-bezier(.2,0,1,.6)' },
+      { transform: `translate(${x1}px, ${y1}px) rotate(${ang}deg)`, opacity: 1, offset: 0.985 },
+      { transform: `translate(${x1}px, ${y1}px) rotate(${ang}deg) scale(1.15, .8)`, opacity: 0 },
+    ], { duration: T + 40, fill: 'forwards' });
+    anim(g.querySelector('.trail'), [{ opacity: 0 }, { opacity: 0, offset: k(TENSE) }, { opacity: 0.3, offset: k(TENSE + F * 0.5) }, { opacity: 0 }], { duration: T + 40 });
+    // the queen leans away from the shot while drawing, then snaps forward on release
+    const q = els.get(m.from);
+    if (q) {
+      anim(q.el.firstElementChild, [
+        { transform: 'none' },
+        { transform: `translate(${-ux * 6}%, ${-uy * 6}%) rotate(${-ux * 4}deg) scale(.97, 1.03)`, offset: k(TENSE), easing: 'cubic-bezier(.2,1.8,.4,1)' },
+        { transform: `translate(${ux * 3}%, ${uy * 3}%)`, offset: k(TENSE + 70) },
+        { transform: 'none' },
+      ], { duration: T + 160 });
+    }
+    // impact: a short board kick and an ink burst on the target
+    later(T, () => {
+      anim(wrap, [{ transform: 'none' }, { transform: `translate(${ux * 4}px, ${uy * 4}px)` }, { transform: 'none' }], { duration: 160, easing: 'ease-out' });
+      const [cx, cy] = [c1 + 0.5, r1 + 0.5];
+      const b = document.createElementNS(SVGNS, 'svg');
+      b.setAttribute('class', 'arrowfx');
+      b.setAttribute('viewBox', `0 0 ${V.width} ${V.height}`);
+      let rays = '';
+      for (let i = 0; i < 7; i++) {
+        const a = Math.atan2(uy, ux) + Math.PI + (i - 3) * 0.42, r0b = 0.22, r1b = 0.42 + (i % 2) * 0.12;
+        rays += `M${cx - ux * 0.2 + Math.cos(a) * r0b} ${cy - uy * 0.2 + Math.sin(a) * r0b}L${cx - ux * 0.2 + Math.cos(a) * r1b} ${cy - uy * 0.2 + Math.sin(a) * r1b}`;
+      }
+      b.innerHTML = `<path d="${rays}" stroke="${INK}" stroke-width=".07" stroke-linecap="round" fill="none"/><path d="${rays}" stroke="#ff4fae" stroke-width=".03" stroke-linecap="round" fill="none"/>`;
+      layerEl.appendChild(b);
+      anim(b, [{ opacity: 1, transform: 'scale(.6)' }, { opacity: 1, transform: 'scale(1)', offset: 0.35 }, { opacity: 0, transform: 'scale(1.08)' }],
+        { duration: 340, easing: 'ease-out', fill: 'forwards' });
+      b.style.transformOrigin = `${(cx / V.width) * 100}% ${(cy / V.height) * 100}%`;
+      setTimeout(() => b.remove(), 380);
+    });
+    busyUntil = Math.max(busyUntil, Date.now() + T + 900);
+    setTimeout(() => svg.remove(), T + 120);
+  }
+  // a kill by arrow: holds still until the hit, recoils hard along the line, then flies off the screen spinning
+  function shotFly(o, m, hit) {
+    const { ux, uy, c1, r1 } = shotDir(m);
+    const far = (V.width + V.height) * 100, spin = (ux >= 0 ? 1 : -1) * (420 + Math.random() * 160);
+    const T = hit + 720, k = (ms) => ms / T;
+    o.el.style.zIndex = 7;
+    anim(o.el.firstElementChild, [
+      { transform: 'none', opacity: 1 },
+      { transform: 'none', opacity: 1, offset: k(hit) },
+      { transform: `translate(${ux * 38}%, ${uy * 38}%) rotate(${ux * 14}deg) scale(1.08, .9)`, opacity: 1, offset: k(hit + 70), easing: 'cubic-bezier(.3,0,.9,.6)' },
+      { transform: `translate(${ux * far}%, ${uy * far - 30}%) rotate(${spin}deg) scale(.9)`, opacity: 1 },
+    ], { duration: T, fill: 'forwards' });
+    setTimeout(() => o.el.remove(), T + 20);
+    void c1; void r1;
+  }
+  /* a halo absorbed the strike: the attacker lunges, bounces off and goes home */
+  function bounceFx(m, dragged) {
+    const o = els.get(m.from), v = els.get(m.to);
+    const [c0, r0] = cellPos(m.from), [c1, r1] = cellPos(m.to);
+    const reach = Math.max(0.5, Math.hypot(c1 - c0, r1 - r0) - 0.62) / Math.hypot(c1 - c0, r1 - r0);
+    if (o && !dragged) {
+      const dx = (c1 - c0) * 100 * reach, dy = (r1 - r0) * 100 * reach;
+      anim(o.el.firstElementChild, [{ transform: 'none' }, { transform: `translate(${dx}%, ${dy}%)`, offset: 0.42, easing: 'cubic-bezier(.2,1.6,.4,1)' },
+        { transform: `translate(${dx * 0.35}%, ${dy * 0.35}%) rotate(${c1 > c0 ? -8 : 8}deg)`, offset: 0.7 }, { transform: 'none' }],
+        { duration: 520, easing: 'cubic-bezier(.5,0,.7,1)' });
+    }
+    if (v) later(dragged ? 40 : 220, () => shake(v.el.firstElementChild));
+    busyUntil = Math.max(busyUntil, Date.now() + 700);
+  }
+
+  /* the opponent's rule layer: Stockfish plays the moves, these rules play the cards */
+  const VAL = { P: 1, N: 3, B: 3, R: 5, Q: 9, K: 0 };
+  function aiAction(adv) {
+    const acts = G.acts, val = (sq) => VAL[adv.s.board[sq][1]] || 0;
+    const shots = acts.filter((a) => a.ab === 'shoot' && !(ADV.unitAt(adv, a.target).st.halo > 1)).sort((a, b) => val(b.target) - val(a.target));
+    if (shots[0] && val(shots[0].target) >= 3) return shots[0];
+    const bigTake = G.legal.some((m) => m.captured && (VAL[m.captured[1]] || 0) >= 3);
+    const cards = acts.filter((a) => a.type === 'card');
+    if (cards.length && !bigTake && Math.random() < 0.4) return cards[Math.floor(Math.random() * cards.length)];
+    const dead = adv.hand[adv.s.turn].find((k) => !cards.some((a) => a.card === k));
+    if (dead && Math.random() < 0.2) return acts.find((a) => a.type === 'swap' && a.card === dead) || null;
+    return null;
+  }
+  function advMove(g, m) {
+    const legal = g.legal;
+    if (!legal.length) return null;
+    const same = m && legal.find((x) => x.from === m.from && x.to === m.to && x.promo === m.promo);
+    if (same) return same;
+    const caps = legal.filter((x) => x.captured).sort((a, b) => (VAL[b.captured[1]] || 0) - (VAL[a.captured[1]] || 0));
+    return caps[0] || legal[Math.floor(Math.random() * legal.length)];
+  }
+
   /* ---------- game flow ---------- */
   const canMove = () => G && !G.over && !G.thinking && live() && G.state.turn === G.player;
   const canTakeback = () => G && !G.over && G.takebacks > 0 && !G.justTookBack && moved();
 
   function newGame(color) {
     const s = Core.parseFen(V, V.startFen);
-    G = { state: s, keys: [Core.positionKey(V, s)], legal: Core.legalMoves(V, s), moves: [], snaps: [], view: 0,
+    const adv = ADV ? ADV.deal(ADV.create(V, V.startFen)) : null;
+    if (adv && /[?&]try\b/.test(location.search)) { adv.hand.w = ['Archess', 'Unicorn', 'Fortress']; adv.hand.b = adv.hand.w.slice(); }   // test hand
+    G = { state: s, keys: [Core.positionKey(V, s)], legal: adv ? ADV.legalMoves(adv) : Core.legalMoves(V, s), moves: [], snaps: [], view: 0,
           player: color, thinking: false, over: null, last: null, takebacks: 3, justTookBack: false, combos: null,
-          token: 0, fresh: false, bannerOff: false };
+          token: 0, fresh: false, bannerOff: false, adv, acts: [] };
+    pick = null;
+    advActs();
     $('banner').hidden = true;
     lastScore = null;
     lastShown = null;
@@ -1871,36 +2384,50 @@
     if (s.turn !== G.player) engineMove();
   }
 
-  function commit(m, dragged) {
-    const wasLive = live();
-    const san = Core.toSan(V, G.state, m, G.legal);
-    G.snaps.push({ state: G.state, keys: G.keys.length, last: G.last });
-    // combo, per side: every own capture raises your level; quiet moves just pause it.
-    // It breaks only when the opponent captures twice without you capturing in between.
+  // combo, per side: every own capture raises your level; quiet moves just pause it.
+  // It breaks only when the opponent captures twice without you capturing in between.
+  function bumpCombo(me, took) {
     const was = G.combos || { w: 0, b: 0, hit: { w: 0, b: 0 } };
     const cb = { w: was.w, b: was.b, hit: { w: was.hit.w, b: was.hit.b } };
-    if (m.captured) {
-      const me = m.piece[0], foe = me === "w" ? "b" : "w";
+    if (took) {
+      const foe = me === 'w' ? 'b' : 'w';
       cb[me] += 1; cb.hit[me] = 0;
       cb.hit[foe] += 1;
       if (cb.hit[foe] >= 2) cb[foe] = 0;
     }
-    G.combos = cb;
-    // revenge: taking the piece that just captured one of yours
-    const prev = G.moves[G.moves.length - 1];
-    const revenge = !!(m.captured && prev && prev.captured && prev.color !== m.piece[0] && (m.capSq != null ? m.capSq : m.to) === prev.m.to);
-    G.moves.push({ san, color: m.piece[0], captured: !!m.captured, m, level: m.captured ? cb[m.piece[0]] : 0, combos: cb, revenge });
-    G.state = Core.makeMove(V, G.state, m);
+    return (G.combos = cb);
+  }
+  // after any move or action: the new position becomes live
+  function settle(next, m) {
+    if (ADV) { G.adv = next; G.state = next.s; G.legal = ADV.legalMoves(next); }
+    else { G.state = next; G.legal = Core.legalMoves(V, next); }
     G.keys.push(Core.positionKey(V, G.state));
     G.last = m;
-    G.legal = Core.legalMoves(V, G.state);
     G.view = G.moves.length; // a new move always brings you back to the live board
-    if (m.piece[0] === G.player) G.justTookBack = false;
     G.fresh = true;
     selected = -1;
     aimSq = -1;
-    G.over = Core.outcome(V, G.state, G.keys);
-    render(wasLive ? m : null, dragged);
+    pick = null;
+    G.over = ADV ? ADV.outcome(G.adv, G.keys) : Core.outcome(V, G.state, G.keys);
+    advActs();
+  }
+
+  function commit(m, dragged) {
+    const wasLive = live();
+    const san = Core.toSan(V, G.state, m, G.legal);
+    G.snaps.push({ state: G.state, keys: G.keys.length, last: G.last, adv: G.adv });
+    const next = ADV ? ADV.applyMove(G.adv, m) : Core.makeMove(V, G.state, m);
+    const bounced = !!(ADV && next.bounce);          // a halo took the strike: nothing was captured
+    const took = !!m.captured && !bounced;
+    const cb = bumpCombo(m.piece[0], took);
+    // revenge: taking the piece that just captured one of yours
+    const prev = G.moves[G.moves.length - 1];
+    const revenge = !!(took && prev && prev.captured && prev.m && prev.color !== m.piece[0] && (m.capSq != null ? m.capSq : m.to) === prev.m.to);
+    G.moves.push({ san: bounced ? san.replace('x', '⤺') : san, color: m.piece[0], captured: took, m: bounced ? null : m, level: took ? cb[m.piece[0]] : 0, combos: cb, revenge });
+    if (m.piece[0] === G.player) G.justTookBack = false;
+    settle(next, m);
+    render(wasLive && !bounced ? m : null, dragged);
+    if (bounced && wasLive) bounceFx(m, dragged);
     if (!G.over && G.state.turn !== G.player) engineMove();
   }
 
@@ -1922,7 +2449,10 @@
     G.view = i;
     G.combos = i ? G.moves[i - 1].combos : null;
     rewind();
-    G.legal = Core.legalMoves(V, G.state);
+    G.adv = snap.adv;
+    G.legal = ADV ? ADV.legalMoves(G.adv) : Core.legalMoves(V, G.state);
+    pick = null;
+    advActs();
     G.takebacks--;
     G.justTookBack = true;
     selected = -1;
@@ -1940,10 +2470,14 @@
     const t0 = Date.now();
     setTimeout(() => {
       if (!ok()) return;
-      Opponent.choose(V, g.state, elo, g.keys, 'classic').then((m) => {
+      const act = ADV ? aiAction(g.adv) : null;      // a card or an ability, when the rule layer wants one
+      const go = act ? Promise.resolve(null) : Opponent.choose(V, g.state, elo, g.keys, 'classic');
+      go.then((m) => {
         setTimeout(() => {
           if (!ok()) return;
           g.thinking = false;
+          if (act) return commitAct(act);
+          if (ADV) m = advMove(g, m);                  // Stockfish doesn't know the classes: keep only legal ideas
           if (m) commit(m, false); else renderBar();
         }, Math.max(0, 300 - (Date.now() - t0), busyUntil - Date.now()));
       });
@@ -1986,10 +2520,11 @@
   }
 
   wrap.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 || e.target.closest('.banner, .promo')) return;
+    if (e.button !== 0 || e.target.closest('.banner, .promo, .abil')) return;
     if (G && !live()) { goTo(G.moves.length); return; } // tapping the board while browsing returns to now
     if (!canMove()) return;
     const sq = sqAt(e.clientX, e.clientY);
+    if (pick) { pickAt(sq); return; }                    // a card or an arrow is waiting for its square
     if (sq < 0) return;
     if (selected >= 0 && sq !== selected && tryMove(selected, sq, false)) return;
     const p = G.state.board[sq];
@@ -2142,7 +2677,7 @@
     G.thinking = false;
     renderBar();
   }
-  const pick = (name) => () => { selected = Core.parseSq(V, name); renderSquares(); };
+  const pickSq = (name) => () => { selected = Core.parseSq(V, name); renderSquares(); };
   const RUN = "7k/8/8/8/Rpnpbpn1/6p1/4qpr1/K7 w - - 0 1";
   const EATS = ["Rxb4", "Rxc4", "Rxd4", "Rxe4", "Rxf4", "Rxg4", "Rxg3", "Rxg2", "Rxf2", "Rxe2"];
   const chain = (n) => EATS.slice(0, n).flatMap((san, i) => (i < n - 1 ? [[san, 600 + i * 150], [i % 2 ? "Kh8" : "Kh7", 900]] : [[san, 0]]));
@@ -2155,9 +2690,9 @@
     last: { color: 'w', moves: ['e4', 'c5', 'Nf3'], tail: ['d6'] },
     capture: { color: 'w', moves: ['e4', 'd5'], tail: ['exd5'], loop: 2600 },
     glide: { color: 'w', moves: [], steps: ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'a6'], loop: 5200 },
-    hints: { color: 'w', moves: ['e4', 'd5', 'Nc3', 'Nf6'], then: pick('e4') },
-    hintsb: { color: 'b', moves: ['e4', 'd5', 'Nc3'], then: pick('d5') },
-    ep: { color: 'w', moves: ['e4', 'a6', 'e5', 'd5'], then: pick('e5') },
+    hints: { color: 'w', moves: ['e4', 'd5', 'Nc3', 'Nf6'], then: pickSq('e4') },
+    hintsb: { color: 'b', moves: ['e4', 'd5', 'Nc3'], then: pickSq('d5') },
+    ep: { color: 'w', moves: ['e4', 'a6', 'e5', 'd5'], then: pickSq('e5') },
     // one rook eats its way along: ten captures in a row, the black king only shuffles (so the combo pauses, never breaks)
     combo: { color: "w", fen: RUN, moves: [], steps: chain(4), loop: 13500 },
     menace: { color: "w", fen: RUN, moves: [], steps: chain(10), loop: 31000 },

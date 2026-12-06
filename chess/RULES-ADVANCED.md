@@ -20,11 +20,11 @@ Items marked **OPEN** still need a decision.
 | **Royal** | The piece carrying the **Crown**. If the royal piece is checkmated, the game is lost. At the start, the King is royal. |
 | **Innocent** | No class and no captures yet. Every resurrected or promoted piece starts innocent. |
 | **Irredeemable** | Captured 2+ pieces (Undead captures don't count) or has no soul. Cannot be sacrificed or resurrected. |
-| **Dead** | Captured. Goes to its owner's **graveyard** (the captured row). Loses class and statuses; can be resurrected. |
+| **Dead** | Captured. Goes to its owner's **Graveyard** (DE: Friedhof), shown at the corner sticker. Loses class and statuses; can be resurrected. |
 | **Vortex** | Where irredeemable pieces go when captured. Nothing returns from the Vortex. |
 | **Trophy** | An enemy piece you captured. Trophies pay for resurrections. |
 | **Sacrifice** | Spend trophies to pay a resurrection. A sacrificed trophy loses its soul forever and goes to the Vortex. Value: pawn 1, knight 3, bishop 3, rook 5, queen 9 (Unicorn: 3 + 3 = 6). |
-| **Resurrect** | Bring your own dead pieces back by sacrificing trophies worth at least their total value (e.g. a sacrificed Unicorn, 6, pays for a rook, or for two knights or bishops). Leftover value is lost. Resurrected pieces are innocent and placed by the player (see §3 Placement). Anyone can resurrect: it is an action (costs a turn) for any player with enough trophies. Cleric and Graveyard are cheaper special cases. |
+| **Resurrect** | Bring your own dead pieces back by sacrificing trophies worth at least their total value (e.g. a sacrificed Unicorn, 6, pays for a rook, or for two knights or bishops). Leftover value is lost. Resurrected pieces are innocent and placed by the player (see §3 Placement). Anyone can resurrect: it is an action (costs a turn) for any player with enough trophies. Cleric and Tomb are cheaper special cases. |
 | **Effect** | Anything that changes a piece without capturing it (marriage, potion, spell…). **Enchanted** pieces ignore effects. |
 | **Ballistics** | Captures without moving onto the square (the Archess arrow). |
 | **Strike** | An attack that would capture. Normally 1 strike kills; **Blessed** pieces need 2. |
@@ -42,7 +42,7 @@ Items marked **OPEN** still need a decision.
 - **Placement** (every resurrection): the player picks the square, so it is always visible where a piece appears.
   - **Resurrection with trophies**: any free square on your own back rank (pawns: your second rank). *Only usable if that rank has a free square.*
   - **Cleric**: any free square adjacent to the Cleric. *Only usable if the Cleric has a free adjacent square.*
-  - **Graveyard**: any free square adjacent to the Rook. *Only usable if the Rook has a free adjacent square.*
+  - **Tomb**: any free square adjacent to the Rook. *Only usable if the Rook has a free adjacent square.*
   - Always: a pawn can never be placed on the first or last rank, and no placement may leave your own royal piece in check. A placed piece may give check.
 - **Homecalling** (Emperor only): every piece returns to its **home square**, the square it started the game on. A promoted piece uses its pawn's home square, a resurrected piece its original one, a Captive the one it started on. Every piece has exactly one home square, so there are never conflicts.
 - **Promotion**: free choice of piece as in classic chess. The pawn is gone (its class and kills with it); the new piece is innocent.
@@ -65,7 +65,7 @@ Shuffled at random for each player, drawn fresh every match. Start with 3. Hands
   - **Recall**: on your turn directly after the enemy's Homecalling, undo it (the board returns to before it).
 
 ### Queen
-- **Archess** (once): ballistics. Shoots the first enemy piece in any straight or diagonal line from the queen, any range. Cannot hit a royal piece. Blocked by the first piece in line, of either colour.
+- **Archess** (once): ballistics. Shoots the first enemy piece in any straight or diagonal line from the queen, any range. Cannot hit a royal piece. Blocked by the first piece in line, of either colour. A hit is a full capture: it counts for combos, trophies and kills.
 - **Empress**: the queen hands her movement to a **Joker**: she names one of your innocent pieces, and from then on moves and captures like a king herself.
   - **Joker**: cannot capture, cannot be royal, cannot become irredeemable. Moves like a queen as a **free** action once per turn, in addition to your normal turn. Blocks lines like any piece. If the Queen dies, the Joker becomes the **Bastard**: irredeemable, keeps queen movement but as its normal move (no longer free), still cannot capture. Look: the Joker's blue & pink hat turns light and dark grey with a red underline. The Joker is cannon fodder and chaos: it blocks, distracts, and soaks up attacks.
 
@@ -74,13 +74,13 @@ Shuffled at random for each player, drawn fresh every match. Start with 3. Hands
 - **Priest**: marries two adjacent **enemy** pieces (a white Priest marries black pieces and vice versa; never King, Queen, royal or enchanted pieces). If one of them dies, the other dies at the end of its owner's next turn, unless the Priest who married them divorces them first (an ability, costs a turn). Only that Priest can divorce: if it dies, its marriages become permanent.
 
 ### Knight
-- **Unicorn**: passive. Enchanted and Blessed. The price: as an enemy trophy it is worth 6 instead of 3 when sacrificed for a resurrection. The material counter is unaffected.
+- **Unicorn**: passive. Enchanted and Blessed. The price: as an enemy trophy it is worth 6 instead of 3 when sacrificed for a resurrection. The material counter is unaffected. Blessed means two halos: the first strike costs one halo and the attacker bounces back to its square (its turn is spent); the halo never returns; the second strike kills.
 - **Automaton**: passive. Immune to ballistics. ⟂ Immune to traps.
-- **Undead**: only a **dead** knight can become the Undead, and only through the Graveyard. Irredeemable. Not Blessed, ever. Dies after one strike and goes to the Vortex.
+- **Undead**: only a **dead** knight can become the Undead, and only through the Tomb. Irredeemable. Not Blessed, ever. Dies after one strike and goes to the Vortex.
 
 ### Rook
-- **Graveyard** (once): resurrect one dead knight of yours as the Undead, onto a free square adjacent to the Rook. Enchanted. *Only usable if the Rook has a free adjacent square.*
-- **Fortress**: passive, two modes. Switching costs a turn and can be done any number of times. **Guarding**: it stands still, cannot capture, enemies cannot step onto the 8 squares around it, immune to ballistics. **Free**: a normal rook. *Watch in testing: if guarding proves too strong, limit it to a set number of switches or a set duration.*
+- **Tomb** (DE: Grab; once): resurrect one dead knight of yours as the Undead, onto a free square adjacent to the Rook. Enchanted. *Only usable if the Rook has a free adjacent square.*
+- **Fortress**: passive, two modes. Switching costs a turn and can be done any number of times. **Guarding**: it stands still, cannot capture, no enemy can step onto the 8 squares around it (so nothing there can be captured by stepping in), only a knight can capture it, immune to ballistics. An arrow stops at it, so it also shields whatever stands behind it from ballistics. Played as a card, it starts guarding. **Free**: a normal rook. *Watch in testing: if guarding proves too strong, limit it to a set number of switches or a set duration.*
 
 ### Pawn (Phase 1)
 - **Guard** (once): turn one adjacent enemy innocent into your **Captive**. A Captive moves and acts as your pawn. If freed, it returns to its original type and colour.
