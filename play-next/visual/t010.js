@@ -3,7 +3,9 @@
 (() => {
   'use strict';
   const params = new URLSearchParams(location.search);
-  if (params.has('classic') || params.get('skin') === 'classic') return;
+  // Public safety gate: artwork never activates until explicitly previewed.
+  // The development branch can use the skin automatically for evaluation.
+  if (params.has('classic') || params.get('skin') !== 't010') return;
   const wrap = document.getElementById('wrap');
   const board = document.getElementById('board');
   if (!wrap || !board) return;
