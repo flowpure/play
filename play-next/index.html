@@ -3,19 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<script>
-  // PLAY Next: Advanced is the default. Keep the complete original application.
-  // ?classic explicitly opens the untouched classic game.
-  (function () {
-    var p = new URLSearchParams(location.search);
-    if (p.has('classic')) p.delete('advanced');
-    else p.set('advanced', '');
-    var q = p.toString(), target = location.pathname + (q ? '?' + q : '') + location.hash;
-    if (target !== location.pathname + location.search + location.hash) {
-      history.replaceState(history.state, '', target);
-    }
-  })();
-</script>
 <title>PLAY Next — Advanced</title>
 <meta name="theme-color" content="#f5f5f7">
 <link rel="stylesheet" href="style.css">
@@ -109,8 +96,8 @@
 <script src="engine.js"></script>
 <script src="opponent.js"></script>
 <script>
-  // advanced mode is only loaded through the hidden link ?advanced
-  if (/[?&]advanced\b/.test(location.search)) document.write('<script src="advanced/core.js"><\/script><script src="advanced/classes.js"><\/script>');
+  // PLAY Next: Advanced by default; ?classic is the explicit opt-out.
+  if (!new URLSearchParams(location.search).has('classic')) document.write('<script src="advanced/core.js"><\/script><script src="advanced/classes.js"><\/script>');
 </script>
 <script src="app.js"></script>
 <script src="visual/t010.js"></script>
