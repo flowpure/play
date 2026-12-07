@@ -1,11 +1,21 @@
-# Visueller Adapter: T010
+# Visual adapter — T010 integration
 
-Kein Rewrite der Engine. Die kopierte Anwendung unter `play-next/` bleibt funktionsgleich.
+PLAY Next keeps the entire existing chess application. The visual integration is separate.
 
-* `visual/t010.css` verändert ausschließlich den Look, wenn die freigegebene Arena geladen wurde.
-* `visual/t010.js` lädt `assets/arena/t010-aligned.png`, prüft **557×557** und aktiviert erst danach die Pixel-Art-Darstellung.
-* Original-Arena-Tile-Ausschnitt: **x=84, y=89, 384×384**, also **8×8 Felder à 48px**.
-* Das HTML-Brett, die Figuren-Positionen, Klickkoordinaten, Karten, Animationen und Regeln bleiben in der Original-App.
-* `?classic` deaktiviert den Adapter jederzeit. Fehlt das Asset, bleibt der ursprüngliche Look erhalten.
-* Die T010-PNG wird als **separate Produktionsdatei** verwaltet; sie ist noch **nicht** auf GitHub gespeichert. Nie eine neue Grafik als Ersatz generieren.
-* Die vorhandenen SVG-Schachfiguren sind temporär. Nach der Abnahme der Arena kommen eigens gestaltete Sprites.
+- `geometry.js` — immutable geometry contract (557px scene, 384px board, 84/89 offset). Provides coordinate conversions in both orientations; does not change the engine.
+- `t010.js` — verifies and inserts the exact approved PNG, falling back to the original board on asset errors.
+- `t010.css` — positions the arena behind the live board with nearest-neighbour scaling and applies **development-only** visual adjustments.
+- `audit.js` — opt-in diagnostics on `?audit=1`. Adds 8×8 debug lines and checks board/arena rectangles. Never modifies move state or pointer targets.
+- `wip.js` and `wip.css` — friendly English early-access modal shown once per page visit, dismissible only via **Okay**.
+
+No artwork is generated here. The original game's class, card, effect, AI and input code is preserved.
+
+## Safe review
+
+On a local checkout, serve the repo root with `python3 -m http.server 8000` and open:
+- `http://localhost:8000/play-next/` — Advanced with T010 (development branch only)
+- `http://localhost:8000/play-next/?audit=1` — T010 plus debug grid
+- `http://localhost:8000/play-next/?classic` — original Classic fallback
+- `http://localhost:8000/play-next/advanced/test.html` — existing Advanced perft/class tests
+
+The GitHub Pages site serves `main`, **not** the development branch. Do not publish or merge the new artwork without joint approval.
