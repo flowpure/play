@@ -1,5 +1,17 @@
 # PLAY — Next Generation Workspace
 
+## Aktueller Build-Stand (07.12.2026)
+
+Die gesamte ursprüngliche PLAY-Schach-Anwendung wurde nach `play-next/` kopiert: alle 28 Bestandsdateien sind vorhanden. Davon sind 27 **byteidentisch** zu `chess/`; nur die neue Kopie von `index.html` lädt zusätzlich die optionalen T010-Visual-Dateien.
+
+- Spielbare Baseline unter `/play-next/` verwendet dieselben Regeln, dieselbe KI und dieselben Advanced-Klassen wie die bestehende Anwendung.
+- `visual/t010.css` und `visual/t010.js` liefern einen **nicht-destruktiven, optionalen** Arena-Skin. Er wird **nur** aktiviert, wenn die freigegebene `assets/arena/t010-aligned.png` mit exakt 557×557 Pixeln vorhanden ist.
+- **Noch offen:** Diese T010-PNG liegt bereits im separaten, herunterladbaren Asset-Paket vor, ist aber noch **nicht** auf GitHub hochgeladen. Die Online-Vorschau zeigt bis dahin weiterhin die Originalgestaltung.
+- Rasterposition: x=84, y=89, Brett 384×384 px, 48 px/Feld. Keine neu generierten Ersatzbilder.
+- `?classic` deaktiviert den T010-Skin.
+- Die neue Pixelgestaltung der Karten, UI, Figuren und Effekte ist **erst begonnen, nicht freigegeben**. Das bisherige hochwertige Interaktionsverhalten bleibt maßgeblich.
+- Ein vollständiger manueller Test im laufenden Browser steht noch aus. `chess/` und der bestehende Seiteneinstieg wurden nicht verändert.
+
 > **Isolierter Entwicklungsbereich.** Der vorhandene Spielstand unter `/chess/` bleibt unverändert. Dieses Verzeichnis ist noch nicht mit `/index.html` oder GitHub Pages verlinkt; kein automatisches Deployment in den bestehenden Spielablauf.
 
 ## Grundlage
