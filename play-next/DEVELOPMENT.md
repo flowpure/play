@@ -22,9 +22,9 @@
 - Piece and tombstone demo art is not approved.
 - Animation pacing belongs to individual effects; 220 ms per frame is **not** a baseline.
 
-## Next real workblock — T010 / Advanced board integration
+## Active workblock — T010 / Advanced board integration
 
-1. Install the exact approved aligned source asset in this **development branch only**.
+1. **Done:** The approved aligned T010 source asset is installed in this development branch only.
 2. Build an art layer around the existing board element, without changing `Chess.Core` / `Chess.Adv` state.
 3. Verify both orientations: a1/h8, cell mapping, pointer hit targets, drag and click.
 4. Verify card choice, class gain, ability target, grave, vortex, and undo on the same board.
