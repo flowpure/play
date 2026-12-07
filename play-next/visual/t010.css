@@ -22,10 +22,10 @@ html.play-t010 .stage {
 html.play-t010 .board-wrap { overflow: visible; isolation: isolate; border-radius: 0; }
 html.play-t010 .play-t010-art {
   position: absolute;
-  left: -21.875%; top: -23.177083333%;
-  width: 145.052083333%; height: 145.052083333%;
+  left: var(--play-arena-left, -21.875%); top: var(--play-arena-top, -23.17708333%);
+  width: var(--play-arena-size, 145.05208333%); height: var(--play-arena-size, 145.05208333%);
   max-width: none; display: block; object-fit: fill;
-  image-rendering: pixelated; image-rendering: crisp-edges;
+  image-rendering: crisp-edges; image-rendering: pixelated;
   pointer-events: none; user-select: none; z-index: 0;
 }
 html.play-t010 .board { border: 0; border-radius: 0; background: transparent; z-index: 1; }
