@@ -1,0 +1,55 @@
+/* PLAY Next · small, accessible early-access notice.
+   Scope is intentionally limited to the modal; no existing game styles changed. */
+dialog.play-wip {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(390px, calc(100vw - 32px));
+  max-width: 390px;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  box-sizing: border-box;
+  padding: clamp(20px, 5vw, 29px);
+  border: 1px solid var(--seam, #888);
+  border-radius: 12px;
+  background: var(--e1, #fff);
+  color: var(--text, #222);
+  box-shadow: 0 14px 45px rgba(0,0,0,.24);
+  text-align: left;
+  font: inherit;
+  line-height: 1.5;
+}
+dialog.play-wip::backdrop { background: rgba(15, 13, 16, .52); }
+.play-wip__title {
+  margin: 0 0 9px;
+  font-size: 19px;
+  font-weight: 750;
+  line-height: 1.25;
+  letter-spacing: -.025em;
+}
+.play-wip__body {
+  margin: 0 0 22px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text, #333);
+  opacity: .84;
+}
+.play-wip__ok {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 20px;
+  border: none;
+  border-radius: 7px;
+  background: var(--ink, #1d1d1f);
+  color: var(--bg, #fff);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.play-wip__ok:hover { filter: brightness(1.09); }
+.play-wip__ok:focus-visible { outline: 3px solid #65b5de; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  dialog.play-wip, .play-wip__ok { animation: none; transition: none; }
+}
