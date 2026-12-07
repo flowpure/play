@@ -1,0 +1,81 @@
+/* PLAY Next · opt-in T010 visual integration.
+   Original app / rules / animations remain the source of truth.
+   This stylesheet only activates after the correct 557x557 T010 asset loaded. */
+html.play-t010 {
+  color-scheme: dark;
+  --bg: #161010; --e1: #332620; --e2: #4a352b;
+  --text: #f0dfc6; --grey: #b6a08b; --ink: #e8c99a;
+  --nav: rgba(36, 24, 21, .94); --glass: rgba(232, 201, 154, .10);
+  --hl: rgba(255, 215, 126, .30); --sel: rgba(255, 210, 115, .29);
+  --hint: rgba(121, 218, 210, .35); --aim: rgba(255, 209, 99, .66);
+  --coord-l: #57302a; --coord-d: #e4b98e;
+}
+html.play-t010 body {
+  background: radial-gradient(ellipse at 42% 20%, #34241d 0, #181112 63%, #100c0e 100%);
+}
+html.play-t010 .stage {
+  --bw: max(256px, min(520px, calc((100vw - 342px) / 1.48), calc((100vh - 190px) / 1.48)));
+  gap: calc(var(--bw) * .30);
+  padding-top: max(96px, calc(var(--bw) * .27));
+  padding-bottom: 90px;
+}
+html.play-t010 .board-wrap { overflow: visible; isolation: isolate; border-radius: 0; }
+html.play-t010 .play-t010-art {
+  position: absolute;
+  left: -21.875%; top: -23.177083333%;
+  width: 145.052083333%; height: 145.052083333%;
+  max-width: none; display: block; object-fit: fill;
+  image-rendering: pixelated; image-rendering: crisp-edges;
+  pointer-events: none; user-select: none; z-index: 0;
+}
+html.play-t010 .board { border: 0; border-radius: 0; background: transparent; z-index: 1; }
+html.play-t010 .pieces { z-index: 3; }
+html.play-t010 .board-wrap > .frame { visibility: hidden; }
+html.play-t010 .sq.l, html.play-t010 .sq.d { background: transparent !important; }
+html.play-t010 .sq.last::before { border-radius: 9%; }
+html.play-t010 .sq i { text-shadow: 0 1px 0 rgba(248,218,156,.7); }
+html.play-t010 .board-wrap + .hand,
+html.play-t010 .board-wrap + .bar { margin-top: calc(var(--bw) * .215); }
+html.play-t010 .side {
+  position: relative; border: 3px solid #6f4a35; border-radius: 5px;
+  background: linear-gradient(160deg, #423127, #2a1e1a 72%);
+  box-shadow: inset 0 0 0 2px #241713, 0 8px 0 #120e0d;
+  color: #ebd8bd;
+}
+html.play-t010 .side::before {
+  content: ''; pointer-events: none; position: absolute; inset: 5px;
+  border: 1px dashed rgba(207,153,103,.22);
+}
+html.play-t010 .nav button, html.play-t010 .btn:not(.btn-ink), html.play-t010 .menu {
+  border-radius: 4px; border: 1px solid #76513d;
+  background: #4a362c; color: #f0d7b6;
+}
+html.play-t010 .btn-ink {
+  background: #bf9260; color: #241713; border: 2px solid #e8bf83; border-radius: 4px;
+}
+html.play-t010 .moves .m:hover, html.play-t010 .moves .m.cur {
+  background: #75503d; color: #ffead0; border-radius: 2px;
+}
+html.play-t010 .hand .card {
+  border-radius: 3px; color: #2a1b18;
+  background: linear-gradient(180deg,var(--c) 0 5%,#d1b18a 5% 90%,#ab825f);
+  outline: 1px solid #442920;
+  box-shadow: 0 0 0 var(--line) #1d1512, 0 var(--cut) 0 var(--line) #100b0b;
+}
+html.play-t010 .hand .card .top, html.play-t010 .hand .card .keys {
+  border-color: rgba(63,38,27,.55);
+}
+html.play-t010 .promo { background: rgba(28,18,16,.82); backdrop-filter: none; }
+html.play-t010 .promo-choices { border: 3px solid #bd8a58; background: #35241b; border-radius: 3px; }
+html.play-t010 .promo-choices button { border-radius: 2px; background: #a58364; }
+html.play-t010 .corner .icon { border-radius: 4px; border: 1px solid #78523a; }
+@media (max-width: 860px) {
+  html.play-t010 .stage, html.play-t010.adv .stage {
+    --bw: max(210px, min(440px, calc((100vw - 30px) / 1.46), calc((100vh - 300px) / 1.46)));
+    flex-direction: column; align-items: center;
+    gap: calc(var(--bw) * .29);
+    padding-top: calc(var(--bw) * .245 + 54px); padding-bottom: 70px;
+  }
+  html.play-t010 .side { width: var(--bw); height: auto; min-height: 120px; }
+  html.play-t010 .moves { max-height: 112px; }
+}
