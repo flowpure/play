@@ -1,5 +1,14 @@
 # PLAY — Next Generation Workspace
 
+## Public early-access state (7 Dec 2026)
+
+- The public URL `/play-next/` launches the **existing Advanced game by default**. `?classic` is an explicit Classic opt-out.
+- An English early-access / WIP modal appears on every page visit and closes via Okay; no dismissal is stored.
+- **No new T010 art is published on main.** The 557×557 original aligned arena is staged only in the `play-next-development` branch pending joint visual approval.
+- The old main game under `/chess/` remains unchanged.
+- English is the working language of gameplay; German localization is planned after the English content is finalized.
+- The `play-next/` public folder is a provisional URL slug, independent of the development branch name, and will be changed when the final name is chosen.
+
 ## Aktueller Build-Stand (07.12.2026)
 
 Die gesamte ursprüngliche PLAY-Schach-Anwendung wurde nach `play-next/` kopiert: alle 28 Bestandsdateien sind vorhanden. Davon sind 27 **byteidentisch** zu `chess/`; nur die neue Kopie von `index.html` lädt zusätzlich die optionalen T010-Visual-Dateien.
