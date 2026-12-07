@@ -1,12 +1,20 @@
 # PLAY — Next Generation Workspace
 
+## Development branch update (07 Dec 2026)
+
+- **Advanced by default** in `play-next-development`; `?classic` is the fallback.
+- Original T010 aligned art **staged only in development**, not on the live page.
+- English is the required source language for all game-facing text. German localization comes after the English version is complete.
+- Public `play-next/` shows an early-access notice on every load. Its artwork is release-gated.
+- No new graphics go live without joint visual approval. Read `DEVELOPMENT.md` before releasing.
+
 ## Aktueller Build-Stand (07.12.2026)
 
 Die gesamte ursprüngliche PLAY-Schach-Anwendung wurde nach `play-next/` kopiert: alle 28 Bestandsdateien sind vorhanden. Davon sind 27 **byteidentisch** zu `chess/`; nur die neue Kopie von `index.html` lädt zusätzlich die optionalen T010-Visual-Dateien.
 
 - Spielbare Baseline unter `/play-next/` verwendet dieselben Regeln, dieselbe KI und dieselben Advanced-Klassen wie die bestehende Anwendung.
 - `visual/t010.css` und `visual/t010.js` liefern einen **nicht-destruktiven, optionalen** Arena-Skin. Er wird **nur** aktiviert, wenn die freigegebene `assets/arena/t010-aligned.png` mit exakt 557×557 Pixeln vorhanden ist.
-- **Noch offen:** Diese T010-PNG liegt bereits im separaten, herunterladbaren Asset-Paket vor, ist aber noch **nicht** auf GitHub hochgeladen. Die Online-Vorschau zeigt bis dahin weiterhin die Originalgestaltung.
+- **Development branch:** Die unveränderte T010-PNG liegt jetzt unter `assets/arena/t010-aligned.png` und kann dort getestet werden. **Main/public hat dieses Asset bewusst noch nicht.** Grafiken werden nur nach gemeinsamer Abnahme veröffentlicht.
 - Rasterposition: x=84, y=89, Brett 384×384 px, 48 px/Feld. Keine neu generierten Ersatzbilder.
 - `?classic` deaktiviert den T010-Skin.
 - Die neue Pixelgestaltung der Karten, UI, Figuren und Effekte ist **erst begonnen, nicht freigegeben**. Das bisherige hochwertige Interaktionsverhalten bleibt maßgeblich.
