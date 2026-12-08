@@ -2761,16 +2761,18 @@
       selected = sq;
       aimSq = -1;
       renderSquares();
+      renderInspect();
       drag = { from: sq, el: els.get(sq).el, sx: e.clientX, sy: e.clientY, active: false, toggle };
       wrap.setPointerCapture(e.pointerId);
       e.preventDefault();
     } else {
       // an opponent's piece you can't take (or nothing selected) shakes its head; a classed one shows its card
       if (p && p[0] !== G.player && els.get(sq)) shake(els.get(sq).el.firstElementChild);
-      if (ADV) { const u = ADV.unitAt(G.adv, sq); inspectSq = u && u.c !== G.player && (u.cls || statusOf(u, G.adv).length) ? sq : -1; }
+      if (ADV) { const u = ADV.unitAt(G.adv, sq); inspectSq = u && u.c !== G.player ? sq : -1; }
       selected = -1;
       aimSq = -1;
       renderSquares();
+      renderInspect();
     }
   });
 
@@ -2823,6 +2825,7 @@
       selected = -1;
       aimSq = -1;
       renderSquares();
+      renderInspect();
     }
   }
   wrap.addEventListener('pointerup', (e) => endDrag(e, false));
