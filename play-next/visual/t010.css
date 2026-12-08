@@ -78,7 +78,7 @@ html.play-t010 .promo-choices button { border-radius: 2px; background: #a58364; 
 html.play-t010 .corner .icon { border-radius: 4px; border: 1px solid #78523a; }
 @media (max-width: 860px) {
   html.play-t010 .stage, html.play-t010.adv .stage {
-    --bw: max(210px, min(440px, calc((100vw - 30px) / 1.46), calc((100vh - 300px) / 1.46)));
+    --bw: max(160px, min(440px, calc((100vw - 32px) / 1.451), calc((100vh - 300px) / 1.46)));
     flex-direction: column; align-items: center;
     gap: calc(var(--bw) * .29);
     padding-top: calc(var(--bw) * .245 + 54px); padding-bottom: 70px;
