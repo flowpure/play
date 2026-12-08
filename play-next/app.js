@@ -2206,7 +2206,7 @@
       const back = $('playInspectorClose');
       if (back) back.hidden = !h;
       const label = $('playPrimaryLabel');
-      if (label) label.textContent = h ? 'UNIT / RELIC RECORD' : 'THE FALLEN / GRAVEYARD';
+      if (label) label.textContent = h ? 'RELIC RECORD' : 'THE FALLEN / GRAVEYARD';
       renderPlayBaseOverview();
     }
   }
@@ -2352,6 +2352,9 @@
     const gh = vault(mine, 'YOUR SIDE', 'tallyMe') + vault(foe, 'OTHER SIDE', 'tallyFoe');
     if (grave.dataset.h !== gh) { grave.dataset.h = gh; grave.innerHTML = gh; }
     const lost = adv.vortex.filter(id => !!adv.units[id]);
+    const graveTotal = $('playGraveTotal'), vortexTotal = $('playVortexTotal');
+    if (graveTotal) graveTotal.textContent = String(adv.grave.w.length + adv.grave.b.length);
+    if (vortexTotal) vortexTotal.textContent = String(lost.length);
     const vh = `<div class="play-void-status"><span class="play-void-counter">${lost.length.toString().padStart(2, '0')}</span><span class="play-void-caption">IRRETRIEVABLE<br>NO RETURN</span></div>
       <div class="play-void-pieces">${lost.length ? lost.slice(0, 12).map(id => token(id, true)).join('') + (lost.length > 12 ? `<small>+${lost.length - 12}</small>` : '') : '<span class="play-void-none">VOID IS EMPTY</span>'}</div>`;
     if (vortex.dataset.h !== vh) { vortex.dataset.h = vh; vortex.innerHTML = vh; }
