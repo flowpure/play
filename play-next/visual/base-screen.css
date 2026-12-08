@@ -190,7 +190,12 @@ html.play-base .play-hand-bay {
   border: 1px solid #765739;
   border-top: 3px solid #a87a4b;
   box-shadow: inset 0 1px 0 #ba916244, 4px 7px 0 #0f0d0b;
-  clip-path: polygon(0 0, calc(100% - 11px) 0, 100% 11px, 100% 100%, 0 100%);
+  /* Do not clip the tray: hovered Advanced cards animate above its bounds. */
+}
+html.play-base .play-hand-bay::before {
+  content: ""; position: absolute; top: -3px; right: -1px;
+  width: 14px; height: 14px; pointer-events: none;
+  background: linear-gradient(135deg, transparent 0 49%, #9d774c 50% 59%, #251d17 60%);
 }
 html.play-base .play-hand-heading {
   display: flex; justify-content: space-between; gap: 10px;
