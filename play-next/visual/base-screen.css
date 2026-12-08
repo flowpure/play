@@ -380,7 +380,7 @@ html.play-base .info-btn {
   html.play-base.adv .stage,
   html.play-base.play-t010 .stage,
   html.play-base.play-t010.adv .stage {
-    --bw: clamp(230px, min(52vw, calc((100vh - 270px) / 1.12)), 390px);
+    --bw: clamp(230px, min(52vw, calc((100vh - 270px) / 1.12), calc((100vw - 338px) / 1.451)), 390px);
     grid-template-columns: minmax(0,1fr) 278px;
     gap: 18px; width: min(calc(100% - 32px), 920px);
     padding-top: 22px;
