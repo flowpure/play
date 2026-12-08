@@ -36,9 +36,11 @@
     const ar = art && art.getBoundingClientRect();
     const cases = [
       ['Advanced engine', !!(window.Chess && window.Chess.Adv && document.documentElement.classList.contains('adv'))],
-      ['64 logical cells', board.children.length === 64],
+      ['64 logical cells', board.querySelectorAll(':scope > .sq').length === 64],
       ['figures / board aligned', close(rect.left, pr.left) && close(rect.top, pr.top) && close(rect.width, pr.width) && close(rect.height, pr.height)],
       ['T010 image present', !!art && art.naturalWidth === 557 && art.naturalHeight === 557],
+      ['legacy tile SVG hidden', !!board.querySelector(':scope > svg.tiles') && getComputedStyle(board.querySelector(':scope > svg.tiles')).display === 'none'],
+      ['legacy graffiti hidden', !!wrap.querySelector(':scope > .marks') && getComputedStyle(wrap.querySelector(':scope > .marks')).display === 'none'],
       ['T010 x', !!ar && close(ar.left, expected.left)],
       ['T010 y', !!ar && close(ar.top, expected.top)],
       ['T010 width', !!ar && close(ar.width, expected.width)],
