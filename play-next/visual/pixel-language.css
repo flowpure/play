@@ -1,0 +1,576 @@
+/* PLAY / AFTER AGE · Pixel Interface System V1
+   Purpose: genuine self-hosted bitmap assets, typography, and sharply
+   segmented material surfaces. The existing game/FX remain the renderer.
+   Only the presentation and view arrangement change.
+*/
+@font-face {
+  font-family: "Play Pixel";
+  src: url("../assets/fonts/pixelify-sans.ttf") format("truetype");
+  font-style: normal; font-weight: 400 700; font-display: swap;
+}
+@font-face {
+  font-family: "Play Pixel Display";
+  src: url("../assets/fonts/silkscreen-regular.ttf") format("truetype");
+  font-style: normal; font-weight: 400; font-display: swap;
+}
+@font-face {
+  font-family: "Play Pixel Display";
+  src: url("../assets/fonts/silkscreen-bold.ttf") format("truetype");
+  font-style: normal; font-weight: 700; font-display: swap;
+}
+html.play-base {
+  color-scheme: dark;
+  --sans: "Play Pixel", "Courier New", monospace;
+  --play-title: "Play Pixel Display", "Courier New", monospace;
+  --bg: #191812; --e1: #302821; --e2: #3a3027;
+  --text: #ead9bb; --grey: #aa9076; --ink: #e2bd82;
+  --nav: #29231d; --glass: rgba(209, 157, 90, .15);
+  --play-plate: url("../assets/ui/metal-tile.png");
+  --play-paper: url("../assets/ui/paper-tile.png");
+  --play-void: url("../assets/ui/void-tile.png");
+  --play-frame: url("../assets/ui/relic-frame.png");
+  --scene-ratio: 1.451041667;
+  --scene-w: calc(var(--bw) * var(--scene-ratio));
+}
+html.play-base body {
+  font-family: var(--sans);
+  font-size: 15px;
+  -webkit-font-smoothing: none;
+  text-rendering: optimizeSpeed;
+  background: #171611 var(--play-plate) repeat left top / 64px 64px;
+  overflow-x: clip;
+}
+html.play-base body::before {
+  background:
+    linear-gradient(90deg, rgba(13, 14, 14, .8), rgba(20, 17, 15, .12) 48%, rgba(12, 12, 12, .65));
+  opacity: 1;
+}
+html.play-base button { font-family: var(--sans); }
+html.play-base button:focus-visible,
+html.play-base a:focus-visible { outline: 3px dashed #7cb4a7; outline-offset: 3px; border-radius: 0; }
+html.play-base img, html.play-base .play-t010-art { image-rendering: pixelated; }
+html.play-base .play-faded { font-size: 10px; opacity: .53; }
+
+/* THE ENTIRE HEADER: no wasted row above the board. */
+html.play-base .play-topbar {
+  height: 45px;
+  padding: 0 16px;
+  border: 0;
+  border-bottom: 3px solid #8b5e3a;
+  box-shadow: 0 3px 0 #16110e;
+  background: #29231d var(--play-plate) repeat / 64px 64px;
+}
+html.play-base .play-topbar-inner {
+  height: 42px; max-width: 1680px;
+  padding-right: 47px; gap: 12px;
+}
+html.play-base .play-identity { gap: 9px; }
+html.play-base .play-mark {
+  width: 23px; height: 25px; padding: 0;
+  color: #281e18;
+  font: 700 16px/1 var(--play-title);
+  border: 2px solid #c8a06a;
+  box-shadow: 2px 2px 0 #110e0a;
+  clip-path: polygon(0 0,100% 0,100% 73%,74% 73%,74% 100%,0 100%);
+}
+html.play-base .play-brand-name {
+  font: 700 17px/1 var(--play-title);
+  letter-spacing: .035em;
+}
+html.play-base .play-brand-sub {
+  margin-top: 2px;
+  font: 400 9px/1 var(--play-title);
+  letter-spacing: .025em; color: #c1a17d;
+}
+html.play-base .play-topbar-meta {
+  font: 400 9px/1 var(--play-title);
+  gap: 8px; letter-spacing: 0;
+}
+html.play-base .play-pulse {
+  width: 6px; height: 6px;
+  box-shadow: 2px 0 #315d55, 0 2px #315d55;
+}
+html.play-base .corner {
+  top: 5px; right: 12px; z-index: 60;
+}
+html.play-base .corner .icon {
+  width: 34px; height: 32px;
+  padding: 5px; background: #56412f;
+  border: 2px solid #a87b4e; border-radius: 0;
+  box-shadow: 2px 2px 0 #14100e;
+}
+html.play-base .corner .icon svg { width: 18px; height: 18px; }
+html.play-base .menu {
+  font-family: var(--sans);
+  border: 8px solid transparent;
+  border-image: var(--play-frame) 12 / 8px / 0 stretch;
+  border-radius: 0;
+  background: #2b261f var(--play-plate) repeat / 64px 64px;
+  box-shadow: 4px 5px 0 #0c0a08;
+}
+
+/* Board dimension: HEIGHT FIRST, then the remaining horizontal capacity.
+   557/384 is the native visual footprint; the board stays the actual 8x8
+   pointer rectangle and the source art stays a separate non-interactive layer.
+   Avoid fixed 1440x900 assumptions. */
+html.play-base .stage,
+html.play-base.adv .stage,
+html.play-base.play-t010 .stage,
+html.play-base.play-t010.adv .stage {
+  --bw: clamp(240px,
+    min(calc((100dvh - 235px) / var(--scene-ratio)),
+        calc((100vw - 410px) / var(--scene-ratio))),
+    600px);
+  --fw: 0px;
+  width: min(calc(100% - 24px), 1680px);
+  min-height: calc(100dvh - 45px);
+  margin: 0 auto;
+  padding: 7px 0 15px;
+  display: grid;
+  grid-template-columns: minmax(0, var(--scene-w)) minmax(0, 1fr);
+  gap: clamp(12px, 1.7vw, 26px);
+  align-items: start;
+}
+html.play-base .game {
+  width: var(--scene-w);
+  min-width: 0; gap: 0;
+}
+html.play-base .play-chapter,
+html.play-base .play-arena-caption { display: none; }
+html.play-base .board-wrap,
+html.play-base.play-t010 .board-wrap {
+  width: var(--bw);
+  margin: calc(var(--bw) * .23177083) 0 calc(var(--bw) * .21875);
+  position: relative; flex: none;
+}
+html.play-base #board, html.play-base #pieces {
+  width: 100%; height: 100%;
+}
+html.play-base .play-t010-art { filter: drop-shadow(4px 5px 0 rgba(0,0,0,.42)); }
+
+/* CARD TRAY: a scrap-metal rail. Never clip the existing hover/fan animation. */
+html.play-base .play-hand-bay,
+html.play-base.play-t010 .play-hand-bay {
+  width: var(--scene-w);
+  margin: 0;
+  min-height: 100px;
+  padding: 9px 13px 3px;
+  overflow: visible;
+  background: #30271f var(--play-plate) repeat / 64px 64px;
+  border: 10px solid transparent;
+  border-image: var(--play-frame) 12 / 10px / 0 stretch;
+  box-shadow: 4px 5px 0 rgba(10,8,7,.6);
+  clip-path: none;
+}
+html.play-base .play-hand-bay::before { display: none; }
+html.play-base .play-hand-heading {
+  position: relative;
+  font: 700 10px/1.2 var(--play-title);
+  letter-spacing: -.025em;
+  color: #e4c594;
+}
+html.play-base .play-hand-heading span:last-child {
+  font: 500 12px/1 var(--sans); color: #a4b8ac;
+  letter-spacing: 0;
+}
+html.play-base .play-hand-bay > .hand {
+  width: 100%; min-height: 76px;
+  margin: 4px 0 0;
+  --cw: clamp(88px,calc(var(--bw) * .24),138px);
+  --peek: calc(var(--cw) * .618);
+  z-index: 25;
+}
+html.play-base .play-hand-bay .card {
+  border-radius: 0;
+  /* Small but real material texture. Original card motions and hit targets
+     are intentionally NOT overridden. Cards will receive final art later. */
+  background:
+    linear-gradient(to bottom, var(--c) 0 5px, transparent 5px 100%),
+    var(--play-paper) repeat 0 0/64px 64px, #c3a47c;
+  box-shadow: 3px 4px 0 #19130f, 0 0 0 2px #78593b;
+  color: #211a15;
+  outline: 1px solid #7d613d;
+  font-family: var(--sans);
+}
+html.play-base .play-hand-bay .card.act {
+  background: #252623 var(--play-plate) repeat/64px 64px;
+  color: #f2dfbe;
+}
+html.play-base .play-hand-bay .card.on {
+  outline: 3px solid #7cb9a9;
+}
+html.play-base .play-hand-bay .card b { font-style: normal; }
+html.play-base .play-hand-bay .card small { color: #5a4839; }
+html.play-base .play-hand-bay .card.act small { color: #c6ae8f; }
+html.play-base .bar {
+  width: var(--scene-w);
+  min-height: 29px; margin: 6px 0 0;
+  padding: 5px 8px 0;
+  border-top: 2px dashed #725638;
+  background: none;
+}
+html.play-base .bar .status {
+  color: #dec49c;
+  font: 600 14px/1.2 var(--sans);
+}
+
+/* WIDE UTILITY CONSOLE: mostly graveyard, a small Vortex and compact
+   history / original controls. All available right-hand width is useful. */
+html.play-base .side.play-sidebar {
+  width: 100%;
+  height: calc(100dvh - 67px);
+  min-height: 480px;
+  max-height: none;
+  margin: 3px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+  gap: 0;
+  color: #e9d1ad;
+  background: #332b22 var(--play-plate) repeat / 64px 64px;
+  border: 12px solid transparent;
+  border-image: var(--play-frame) 12 / 12px / 0 stretch;
+  border-radius: 0;
+  box-shadow: 4px 6px 0 #130f0a;
+}
+html.play-base .side.play-sidebar::before,
+html.play-base .side.play-sidebar::after { display: none; }
+html.play-base .play-side-head {
+  min-height: 38px; height: 38px; flex: 0 0 38px;
+  padding: 2px 11px 6px;
+  display: flex; flex-direction: row;
+  align-items: center; justify-content: space-between;
+  background: #29221b;
+  border-bottom: 3px solid #6f5030;
+}
+html.play-base .play-side-head .play-side-code {
+  display: inline;
+  font: 400 10px/1 var(--play-title);
+  color: #8db4a0; letter-spacing: 0;
+}
+html.play-base .play-side-head strong {
+  margin: 0;
+  font: 700 12px/1 var(--play-title);
+  color: #e9bc83; letter-spacing: 0;
+}
+html.play-base .play-module {
+  padding: 10px 12px 12px;
+  background: transparent;
+  border-bottom: 2px solid #704f34;
+}
+html.play-base .play-module-label {
+  min-height: 18px; margin: 0 0 6px;
+  font: 700 10px/1.4 var(--play-title);
+  letter-spacing: 0;
+  color: #d7ba88;
+}
+html.play-base .play-module-label::after { display: none; }
+html.play-base .play-module:first-of-type {
+  flex: 1 1 auto;
+  display: flex; flex-direction: column;
+  min-height: 0;
+}
+html.play-base #playInspectorDock {
+  min-height: 0;
+  flex: 1 1 auto;
+  display: flex; flex-direction: column;
+  position: relative;
+  overflow: auto;
+}
+html.play-base #playDefaultOverview[hidden],
+html.play-base #playInspectorClose[hidden] { display: none !important; }
+html.play-base #playDefaultOverview {
+  min-height: 0;
+  flex: 1;
+  display: flex; flex-direction: column;
+  gap: 6px;
+  padding: 0;
+}
+html.play-base .play-vault-head,
+html.play-base .play-vortex-head {
+  display: flex; justify-content: space-between; align-items: baseline;
+  padding: 5px 8px 2px; gap: 9px;
+  border-bottom: 2px solid #89633c;
+}
+html.play-base .play-vault-head strong,
+html.play-base .play-vortex-head strong {
+  font: 700 16px/1 var(--play-title);
+  color: #e3c18d;
+}
+html.play-base .play-vault-head small,
+html.play-base .play-vortex-head small {
+  font: 600 12px/1 var(--sans);
+  color: #ad967d;
+}
+html.play-base .play-grave-summary {
+  flex: 1 1 62%;
+  min-height: 150px;
+  display: grid;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0 2px 4px;
+}
+html.play-base .play-vault-row {
+  display: flex; flex-direction: column;
+  align-items: stretch; justify-content: flex-start;
+  min-width: 0;
+  padding: 9px 12px 5px;
+  text-align: left;
+  border: 2px solid #927048;
+  border-left: 5px solid #af8252;
+  background: #2a231c var(--play-plate) repeat/64px 64px;
+  box-shadow: 2px 3px 0 #15100c, inset 0 0 0 2px #34281d;
+  transition: none;
+}
+html.play-base .play-vault-row:hover,
+html.play-base .play-vault-row:focus-visible {
+  border-color: #b6d2b0;
+  background-color: #3a3024;
+  outline: 1px dashed #8cae9c;
+}
+html.play-base .play-vault-row-head {
+  display: flex; justify-content: space-between; align-items: center;
+  font: 700 11px/1 var(--play-title);
+  width: 100%; color: #ead2af;
+}
+html.play-base .play-vault-row-head em {
+  color: #a7bba8; font: 500 12px/1 var(--sans); font-style: normal;
+}
+html.play-base .play-obsidian-mark { color: #c0b9a3; }
+html.play-base .play-ivory-mark { color: #edce94; }
+html.play-base .play-vault-row-pieces {
+  display: flex;
+  flex-wrap: wrap;
+  flex: 1; align-content: flex-start;
+  gap: 5px; padding: 7px 0 4px;
+  min-height: 34px;
+}
+html.play-base .play-fallen-token {
+  width: 40px; height: 43px;
+  display: inline-grid; place-items: center;
+  border: 2px solid #75573a;
+  background: #d2b58a var(--play-paper) repeat / 64px 64px;
+  image-rendering: pixelated;
+}
+html.play-base .play-fallen-token .pc,
+html.play-base .play-fallen-token img {
+  width: 90%; height: 90%; object-fit: contain;
+}
+html.play-base .play-vault-empty {
+  width: 100%;
+  display: flex; align-items: flex-start;
+  gap: 6px; opacity: .58;
+}
+html.play-base .play-vault-empty i {
+  display: block; width: 26px; height: 31px;
+  border: 2px dashed #9a7f61; background: #1d1b19;
+}
+html.play-base .play-vault-more {
+  display: block; margin-top: auto;
+  align-self: flex-end;
+  font: 500 11px/1 var(--play-title);
+  color: #8ea99e;
+}
+html.play-base .play-vortex-head {
+  border-bottom-color: #44626a;
+}
+html.play-base .play-vortex-head strong {
+  color: #9dc9c6;
+  letter-spacing: .06em;
+}
+html.play-base .play-vortex-summary {
+  flex: 0 0 auto;
+  min-height: 86px; max-height: 145px;
+  display: flex; align-items: center;
+  gap: 13px; padding: 8px 12px;
+  border: 2px solid #527479;
+  background: #121b1c var(--play-void) repeat/64px 64px;
+}
+html.play-base .play-void-status {
+  min-width: 70px; max-width: 95px;
+  display: flex; flex-direction: column; gap: 4px;
+  border-right: 2px dashed #446d6c;
+  padding-right: 9px;
+}
+html.play-base .play-void-counter {
+  font: 700 25px/1 var(--play-title);
+  color: #a0c9c4;
+}
+html.play-base .play-void-caption {
+  font: 500 10px/1.2 var(--sans);
+  color: #90b4b1;
+}
+html.play-base .play-void-pieces {
+  display: flex; flex-wrap: wrap; align-content: center;
+  gap: 4px; min-height: 40px; min-width: 0; overflow-y: auto;
+}
+html.play-base .play-vortex-token {
+  width: 32px; height: 35px;
+  background: #4a6060 var(--play-void) repeat/64px 64px;
+  border-color: #67928e;
+}
+html.play-base .play-void-none {
+  font: 700 10px/1 var(--play-title);
+  color: #6f9793;
+}
+
+/* Details overwrite the graveyard area, never create a second column. */
+html.play-base .play-inspector-close {
+  width: max-content;
+  max-width: 100%;
+  margin: 0 0 8px;
+  padding: 6px 10px;
+  background: #6f5c3d var(--play-plate) repeat/64px 64px;
+  border: 2px solid #c09b63;
+  color: #ffe2b5;
+  font: 700 10px/1.2 var(--play-title);
+}
+html.play-base #playInspectorDock > .inspect,
+html.play-base [data-details="left"] #playInspectorDock > .inspect {
+  position: relative !important;
+  inset: auto !important; top: auto !important; bottom: auto !important;
+  left: auto !important; right: auto !important;
+  width: 100% !important;
+  flex: 1 1 auto; height: auto !important;
+  min-height: 0; max-height: none;
+  margin: 0; padding: 12px 8px;
+  overflow: auto;
+  color: #efd5ad;
+  border: 3px solid #a37c4e;
+  border-radius: 0;
+  background: #28221c var(--play-plate) repeat/64px 64px;
+  animation: rise .2s steps(3,end) both;
+  --sw: 100%;
+  --cw: clamp(150px, 19vw, 220px);
+}
+html.play-base #playInspectorDock > .inspect[hidden] { display: none !important; }
+html.play-base #playInspectorDock .inspect .card {
+  background: var(--play-paper) repeat 0 0/64px 64px;
+  color: #201914;
+  border: 4px solid #a27950;
+  border-radius: 0;
+  font-family: var(--sans);
+}
+html.play-base #playInspectorDock .inspect .card.act {
+  background: var(--play-plate) repeat 0 0/64px 64px;
+  color: #f3ddbf;
+}
+html.play-base #playInspectorDock .inspect .card li,
+html.play-base #playInspectorDock .inspect .card b,
+html.play-base #playInspectorDock .inspect .card small { font-style: normal; }
+html.play-base #playInspectorDock .inspect dd {
+  color: #ddc19d;
+  font: 500 13px/1.3 var(--sans);
+}
+html.play-base #playInspectorDock .inspect dt {
+  color: #a4c4ae;
+  font: 700 11px/1.1 var(--play-title);
+}
+html.play-base #playInspectorDock .inspect .gpanel { width: 100%; }
+
+/* The log and original controls are small yet fully functional. */
+html.play-base .play-history-module {
+  flex: 0 0 116px;
+  min-height: 0;
+  height: 116px;
+  padding: 6px 12px;
+  overflow: hidden;
+  border-top: 3px solid #7e6042;
+}
+html.play-base .play-history-module .play-module-label {
+  margin-bottom: 2px;
+}
+html.play-base .play-sidebar .moves {
+  flex: 1 1 auto; min-height: 0; max-height: none;
+  font: 500 13px/1.2 var(--sans);
+}
+html.play-base .play-sidebar .moves li { min-height: 25px; height: 25px; }
+html.play-base .play-sidebar .moves .m.cur {
+  border-radius: 0; background: #6a533b;
+}
+html.play-base .play-sidebar .play-controls {
+  flex: 0 0 94px;
+  height: 94px;
+  padding: 6px 12px;
+  border: 0;
+  background: #29221d;
+}
+html.play-base .play-sidebar .nav {
+  gap: 4px; padding: 0 0 7px;
+  margin: 0 0 6px;
+  border-bottom: 2px dashed #694d36;
+}
+html.play-base .play-sidebar .nav button {
+  min-height: 27px; height: 27px;
+  background: #403326 var(--play-plate) repeat/64px 64px;
+  color: #f2d4a9; border: 2px solid #896440;
+  border-radius: 0;
+}
+html.play-base .play-sidebar .nav button:hover {
+  background-color: #806344;
+  transform: none;
+}
+html.play-base .play-sidebar .actions {
+  display: flex; gap: 6px;
+}
+html.play-base .play-sidebar .actions .btn {
+  min-height: 29px; padding: 4px 7px;
+  border-radius: 0; border: 2px solid #84623e;
+  color: #f3d9b2; background: #493828;
+  font: 700 13px/1.1 var(--sans);
+}
+html.play-base .play-sidebar .actions .btn.undo {
+  background: #c59c65; color: #282017;
+  border-color: #e4bb83;
+}
+html.play-base .play-sidebar .actions .btn:disabled { opacity: .44; }
+
+/* Original card animations, figure effects, move feedback and stockfish
+   remain untouched. Only decorative user interface edges are stepped. */
+html.play-base .info-btn {
+  border-radius: 0;
+  background: #4a3b2a var(--play-plate) repeat/64px 64px;
+  border: 2px solid #8b6843;
+}
+html.play-base .play-wip {
+  font-family: var(--sans);
+  background: #2c241d var(--play-plate) repeat/64px 64px;
+  border: 10px solid transparent;
+  border-image: var(--play-frame) 12 / 10px / 0 stretch;
+  border-radius: 0;
+}
+html.play-base .play-wip__title { font-family: var(--play-title); font-size: 16px; }
+html.play-base .play-wip__ok {
+  border-radius: 0; background: #c69b64;
+  color: #201811; font: 700 12px/1.2 var(--play-title);
+}
+/* Tablet remains the same, just narrower; narrow phones stack afterward. */
+@media (max-width: 840px) {
+  html.play-base .stage,
+  html.play-base.adv .stage,
+  html.play-base.play-t010 .stage,
+  html.play-base.play-t010.adv .stage {
+    --bw: min(calc((100vw - 38px) / var(--scene-ratio)), calc((100dvh - 215px) / var(--scene-ratio)), 440px);
+    display: flex; flex-direction: column;
+    align-items: center;
+    width: calc(100% - 18px);
+    gap: 13px;
+    padding: 8px 0 30px;
+  }
+  html.play-base .game { width: min(100%, var(--scene-w)); }
+  html.play-base .play-hand-bay { width: 100%; }
+  html.play-base .bar { width: 100%; }
+  html.play-base .side.play-sidebar {
+    width: 100%;
+    height: auto; min-height: 360px;
+    margin: 0; max-width: 700px;
+  }
+  html.play-base .play-module:first-of-type { min-height: 260px; }
+  html.play-base .play-grave-summary { min-height: 160px; }
+}
+@media (max-width: 420px) {
+  html.play-base .play-topbar-meta { display: none; }
+  html.play-base .play-hand-heading span:last-child { display: none; }
+  html.play-base .play-vault-empty i:nth-child(n+5) { display:none; }
+}
