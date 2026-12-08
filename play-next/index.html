@@ -23,12 +23,12 @@
       <span class="play-mark" aria-hidden="true">P</span>
       <span>
         <strong class="play-brand-name">PLAY</strong>
-        <small class="play-brand-sub">AFTER AGE / MATCH TERMINAL</small>
+        <small class="play-brand-sub">AFTER AGE</small>
       </span>
     </div>
     <div class="play-topbar-meta" aria-label="Early access">
       <i class="play-pulse" aria-hidden="true"></i>
-      <span>RELIC PROTOCOL</span><strong>EARLY ACCESS / 01</strong>
+      <span>FIELD NOTES</span><strong>EARLY ACCESS</strong>
     </div>
   </div>
 </header>
@@ -58,7 +58,7 @@
   <div class="game">
     <div class="play-chapter">
       <span class="play-index">01 / FIELD</span>
-      <strong>THE RELIC ARENA</strong>
+      <strong>THE GROUNDS</strong>
       <em>8 × 8 / LIVE BOARD</em>
     </div>
     <div class="board-wrap" id="wrap">
@@ -92,20 +92,27 @@
   </div>
   <aside class="side play-sidebar" aria-label="Field terminal">
     <div class="play-side-head">
-      <span class="play-side-code">TERMINAL // 03</span>
-      <strong>FIELD TERMINAL</strong>
+      <span class="play-side-code">FOUND OBJECT // 03</span>
+      <strong>THE RELIC REGISTER</strong>
     </div>
     <section class="play-module" aria-label="Unit and relic details">
-      <div class="play-module-label">UNIT / RELIC SCANNER</div>
+      <div class="play-module-label"><span id="playPrimaryLabel">THE FALLEN / GRAVEYARD</span><span class="play-scan-symbol" aria-hidden="true">⌁</span></div>
+      <button id="playInspectorClose" class="play-inspector-close" type="button" hidden aria-label="Close details and return to graveyard">← BACK TO GRAVEYARD</button>
       <div id="playInspectorDock">
-        <div class="play-inspector-idle">
-          <b>AWAITING SELECTION</b>
-          <p>Inspect a unit or choose a card to reveal its record.</p>
+        <div id="playDefaultOverview" class="play-default-overview">
+          <div class="play-vault-head"><strong>GRAVEYARD</strong><small>FALLEN · MAY RETURN</small></div>
+          <div id="playGraveSummary" class="play-grave-summary" aria-live="polite">
+            <p class="play-empty-hint">No fallen units yet.</p>
+          </div>
+          <div class="play-vortex-head"><strong>VORTEX</strong><small>FINAL · NO RETURN</small></div>
+          <div id="playVortexSummary" class="play-vortex-summary" aria-live="polite">
+            <p class="play-empty-hint">Nothing lost to the Vortex.</p>
+          </div>
         </div>
       </div>
     </section>
     <section class="play-module play-history-module" aria-label="Move history">
-      <div class="play-module-label">MATCH RECORD</div>
+      <div class="play-module-label">THE LOG <span class="play-faded">RECENT MOVES</span></div>
       <ol class="moves" id="moves"></ol>
     </section>
     <section class="play-module play-controls" aria-label="Match controls">
