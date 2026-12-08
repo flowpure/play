@@ -157,7 +157,7 @@ html.play-base .play-chapter em {
   font-style: normal; letter-spacing: .10em;
 }
 html.play-base .board-wrap {
-  flex: none; width: var(--bw); margin: calc(var(--bw) * .145) 0 calc(var(--bw) * .085);
+  flex: none; width: var(--bw); margin: calc(var(--bw) * .255) 0 calc(var(--bw) * .085);
   overflow: visible;
   touch-action: none;
 }
@@ -400,7 +400,7 @@ html.play-base .info-btn {
   }
   html.play-base .game { width: 100%; }
   html.play-base .play-chapter { width: 100%; }
-  html.play-base .board-wrap { margin-top: calc(var(--bw) * .22); }
+  html.play-base .board-wrap { margin-top: calc(var(--bw) * .255); }
   html.play-base .play-hand-bay { margin-top: calc(var(--bw) * .20); }
   html.play-base .side.play-sidebar { margin: 6px auto 0; width: min(100%, 420px); min-height: 0; }
   html.play-base .play-sidebar .moves { max-height: 145px; }
