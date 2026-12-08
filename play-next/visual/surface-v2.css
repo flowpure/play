@@ -244,9 +244,14 @@ html.play-base .play-hand-bay > .hand {
 html.play-base .play-hand-bay .fan {
   display:grid;
   position:absolute;inset:0;
-  grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-columns:none;
+  grid-auto-flow:column;
+  grid-auto-columns:calc((100% - 16px) / 3);
   gap:8px;justify-content:stretch;align-items:start;
-  overflow:hidden;
+  overflow-x:auto;
+  overflow-y:hidden;
+  scrollbar-width:none;
+  scroll-snap-type:x proximity;
   clip-path:none!important;
   height:65px;
   padding:1px 0 0;
@@ -284,6 +289,7 @@ html.play-base .play-hand-bay .fan.near .card {
   cursor:pointer;
   text-align:left;
   outline:none;
+  scroll-snap-align:start;
 }
 html.play-base .play-hand-bay .fan .card:nth-child(3n+2){ background:#d6d3bc; }
 html.play-base .play-hand-bay .fan .card:nth-child(3n){ background:#d8b9b1; }
