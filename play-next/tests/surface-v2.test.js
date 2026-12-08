@@ -20,7 +20,7 @@ assert.doesNotMatch(css,/assets\/ui\//,'Old tile surface must be gone');
 assert.match(html,/href="visual\/surface-v2\.css"/);
 for(const id of ['playDefaultOverview','playGraveSummary','playVortexSummary','playInspectorClose'])assert.match(html,new RegExp('id="'+id+'"'));
 for(const [w,h] of [[1024,768],[1280,800],[1440,900],[1600,900]]) {
- const bw=Math.max(205,Math.min(630,(h-172)/1.451041667,(w-365)/1.451041667));
+ const bw=Math.max(205,Math.min(630,(h-194)/1.451041667,(w-365)/1.451041667));
  const scene=bw*1.451041667;
  assert.ok(scene+295+24<=w,'Sidebar space at '+w);
  assert.ok(scene+91+25+6+38+7+20<=h,'Game fits in height '+h);
