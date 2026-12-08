@@ -26,7 +26,7 @@ for (const name of [
 assert.match(html, /class="side play-sidebar"/);
 assert.match(html, /class="play-hand-bay"/);
 assert.match(html, /play-topbar/);
-assert.match(html, /src="visual\/base-screen.css"/);
+assert.match(html, /href="visual\/base-screen.css"/);
 assert.match(html, /src="visual\/base-screen.js"/);
 assert.match(html, /src="visual\/t010.js"/);
 assert.match(html, /src="visual\/wip.js"/);
