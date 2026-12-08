@@ -52,7 +52,7 @@
     ? { state: G.state, last: G.last, adv: G.adv }
     : { state: G.snaps[G.view].state, last: G.view ? G.moves[G.view - 1].m : null, adv: G.snaps[G.view].adv });
 
-  /* PLAY Next: existing Advanced mechanics are the default, with ?classic opt-out. */
+  /* PLAY Next defaults to Advanced: pieces retain identity, classes, cards and abilities. */
   const ADV = !new URLSearchParams(location.search).has('classic') && window.Chess.Adv ? window.Chess.Adv : null;
   if (ADV) root.classList.add('adv');
   let pick = null;                              // { kind: 'card', card } or { kind: 'shoot', unit, acts }

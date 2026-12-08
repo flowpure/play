@@ -1,0 +1,13 @@
+{
+  "name": "play-next-internal",
+  "private": true,
+  "version": "0.0.0",
+  "description": "PLAY Next: copied no-build game with optional internal verification scripts",
+  "scripts": {
+    "test": "node tests/entry-mode.test.js && node tests/geometry.test.js && node tests/advanced-core.test.js && node tests/visual-integration.test.js",
+    "test:entry": "node tests/entry-mode.test.js",
+    "test:geometry": "node tests/geometry.test.js",
+    "test:advanced": "node tests/advanced-core.test.js",
+    "test:visual": "node tests/visual-integration.test.js"
+  }
+}
