@@ -1,0 +1,772 @@
+/* PLAY / AFTER AGE · V2 · FULL SURFACE REDESIGN
+   No glass, no border panels, no inherited "terminal" skin.
+   A carved, solid surface next to an untouched playable T010 arena.
+   All game rules, FX, pieces and event listeners remain in app.js. */
+
+@font-face {
+  font-family: "Play Pixel";
+  src: url("../assets/fonts/pixelify-sans.ttf") format("truetype");
+  font-style: normal; font-weight: 400 700; font-display: swap;
+}
+@font-face {
+  font-family: "Play Bits";
+  src: url("../assets/fonts/silkscreen-regular.ttf") format("truetype");
+  font-style: normal; font-weight: 400; font-display: swap;
+}
+@font-face {
+  font-family: "Play Bits";
+  src: url("../assets/fonts/silkscreen-bold.ttf") format("truetype");
+  font-style: normal; font-weight: 700; font-display: swap;
+}
+html.play-base {
+  color-scheme: dark;
+  --bg: #272a26;
+  --e1: #40382f;
+  --e2: #554738;
+  --text: #f0dfc7;
+  --grey: #b9a790;
+  --ink: #e6c793;
+  --nav: #56483c;
+  --glass: rgba(235,197,143,.16);
+  --sans: "Trebuchet MS", Verdana, sans-serif;
+  --play-title: "Play Pixel", Verdana, sans-serif;
+  --play-small: "Play Bits", monospace;
+  --play-clay: #9e6d50;
+  --play-cream: #dfc49c;
+  --play-ink: #352c27;
+  --play-moss: #62735d;
+  --play-rust: #b76848;
+  --play-cyan: #7bb9b4;
+  --scene-ratio: 1.451041667;
+}
+html.play-base,
+html.play-base body {
+  background: #272a26;
+}
+html.play-base body {
+  min-height: 100dvh;
+  font: 15px/1.35 var(--sans);
+  color: #efdebf;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+html.play-base body::before { display:none !important; }
+html.play-base * { box-sizing: border-box; }
+html.play-base button { font-family: var(--sans); }
+html.play-base button:focus-visible,
+html.play-base a:focus-visible {
+  outline: 3px solid #78c7b9;
+  outline-offset: 3px; border-radius: 2px;
+}
+html.play-base img,
+html.play-base .play-t010-art { image-rendering: pixelated; }
+html.play-base .play-faded { font: 700 10px/1.2 var(--sans); opacity: .73; }
+html.play-base [hidden] { display: none !important; }
+
+/* Little overhead. The actual board keeps all available vertical real estate. */
+html.play-base .play-topbar {
+  position: relative; z-index: 20;
+  height: 38px;
+  padding: 0 16px;
+  background: #51594a;
+  border: 0;
+  box-shadow: inset 0 -4px 0 #333c35;
+}
+html.play-base .play-topbar-inner {
+  height: 34px;
+  max-width: 1800px;
+  padding-right: 45px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+html.play-base .play-identity { display:flex; align-items:center; gap:8px; }
+html.play-base .play-mark {
+  display: grid; place-items:center;
+  width: 23px; height: 23px;
+  background: #f0d7a4; color:#4c473e;
+  font: 700 16px/1 var(--play-title);
+  border: 0; border-radius: 5px 3px 5px 4px;
+  box-shadow: 2px 2px 0 #303930;
+  clip-path: none;
+}
+html.play-base .play-brand-name {
+  font: 700 20px/1 var(--play-title);
+  letter-spacing: -.01em;
+  color: #f4e3bf;
+}
+html.play-base .play-brand-sub {
+  margin-top: 1px;
+  font: 700 9px/1 var(--sans);
+  letter-spacing: .11em;
+  color: #e2d6ae;
+}
+html.play-base .play-topbar-meta {
+  display:flex; align-items:center; gap:10px;
+  font: 700 10px/1.2 var(--sans);
+  letter-spacing:.03em;
+  color: #e2d6b7;
+}
+html.play-base .play-topbar-meta strong {
+  font: 700 10px/1.2 var(--sans);
+  color: #f1e2c6;
+}
+html.play-base .play-pulse {
+  width:6px; height:6px;
+  background: #e8c486;
+  box-shadow: 2px 0 #e8c486;
+}
+html.play-base .corner { position:fixed; top:4px; right:12px; z-index:70; }
+html.play-base .corner .icon {
+  width:30px; height:29px; padding:4px;
+  display:grid;place-items:center;
+  background:#e2c69a;
+  color:#38372e;
+  border:0;
+  border-radius:6px 5px 4px 6px;
+  box-shadow:2px 2px 0 #343d33;
+  backdrop-filter:none;
+}
+html.play-base .corner .icon svg {width:18px;height:18px;}
+html.play-base .menu {
+  top:34px;
+  background:#e5cda9;
+  color:#332d28;
+  border:0; border-radius:12px 7px 12px 9px;
+  box-shadow: 0 5px 0 #775641, 5px 12px 0 #1a1b19;
+  font-family:var(--sans);
+  padding:14px;
+}
+html.play-base .menu-label { color:#6b5242; }
+html.play-base .menu-note { color:#59483a; }
+html.play-base #themeSeg,
+html.play-base #sideSeg,
+html.play-base .menu-label.adv-only,
+html.play-base #menu > .menu-label:first-child {display:none!important;}
+
+/* BOARD FIRST: its native 557px image occupies 557/384 of the logical
+   8x8 board both horizontally and vertically. Height is the limiting axis
+   until horizontal room for the right sidebar runs out. */
+html.play-base .stage,
+html.play-base.adv .stage,
+html.play-base.play-t010 .stage,
+html.play-base.play-t010.adv .stage {
+  --bw: clamp(205px,
+     min(calc((100dvh - 172px) / 1.451041667),
+         calc((100vw - 365px) / 1.451041667)),
+     630px);
+  --scene-w: calc(var(--bw) * 1.451041667);
+  --fw: 0px;
+  display:grid;
+  grid-template-columns: var(--scene-w) minmax(0,1fr);
+  column-gap: clamp(10px,1.35vw,22px);
+  align-items:start;
+  width:min(calc(100% - 24px),1800px);
+  padding:7px 0 20px;
+  margin:0 auto;
+  min-height:calc(100dvh - 38px);
+}
+html.play-base .game {
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  width:var(--scene-w);
+  min-width:0;
+  gap:0;
+}
+html.play-base .play-chapter,
+html.play-base .play-arena-caption { display:none!important; }
+html.play-base .board-wrap,
+html.play-base.play-t010 .board-wrap {
+  flex:none;
+  width:var(--bw);
+  aspect-ratio:1;
+  margin:calc(var(--bw) * .23177083) 0 calc(var(--bw) * .21875);
+  overflow:visible;
+}
+html.play-base #board, html.play-base #pieces {
+  width:100%;height:100%;
+}
+html.play-base .play-t010-art {
+  filter:drop-shadow(3px 6px 0 rgba(26,24,21,.23));
+  image-rendering:pixelated;
+}
+html.play-base .board-wrap > .frame { visibility:hidden; }
+html.play-base .sq i {
+  font:700 1.5cqw/1 var(--sans);
+  font-style:normal;
+  opacity:.55;
+}
+html.play-base .sq i.rk {top:5%;left:5%;}
+html.play-base .sq i.fl {bottom:4%;right:5%;}
+
+/* Three quiet cards sit BELOW the arena. Only their upper halves show:
+   the original full card lives in the right-hand inspection surface.
+   The fan stays the original clickable DOM, without overlapping the board. */
+html.play-base .play-hand-bay,
+html.play-base.play-t010 .play-hand-bay {
+  width:var(--scene-w);
+  min-height:91px;
+  height:91px;
+  margin:0;
+  padding:7px 15px 0;
+  position:relative;
+  overflow:hidden;
+  border:0; border-radius:16px 12px 10px 13px;
+  clip-path:none;
+  box-shadow:0 5px 0 #4e3f36;
+  background:#9f7860;
+}
+html.play-base .play-hand-bay::before,
+html.play-base .play-hand-bay::after {display:none;}
+html.play-base .play-hand-heading {
+  position:relative;
+  display:flex;justify-content:space-between;align-items:center;
+  height:16px;margin:0;
+  color:#f9e4bf;
+  font:700 11px/1.2 var(--sans);
+  letter-spacing:.025em;
+}
+html.play-base .play-hand-heading span:last-child {
+  font:500 11px/1.2 var(--sans);
+  color:#f1d8b8;
+  letter-spacing:0;
+}
+html.play-base .play-hand-bay > .hand {
+  width:100%;
+  height:65px;
+  min-height:0;
+  margin:1px 0 0;
+  overflow:hidden;
+  position:relative;
+  z-index:2;
+  --cw:150px;--ch:240px;--peek:65px;
+}
+html.play-base .play-hand-bay .fan {
+  display:grid;
+  position:absolute;inset:0;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:8px;justify-content:stretch;align-items:start;
+  overflow:hidden;
+  clip-path:none!important;
+  height:65px;
+  padding:1px 0 0;
+}
+html.play-base .play-hand-bay .fan .none {
+  grid-column:1 / -1;
+  position:static;transform:none;
+  padding:15px;
+  color:#f5e2c8;
+}
+html.play-base .play-hand-bay .fan .card,
+html.play-base .play-hand-bay .fan .card.on,
+html.play-base .play-hand-bay .fan .card.hot,
+html.play-base .play-hand-bay .fan.near .card {
+  --ang:0deg;--step:0px;--lift:0px;--push:0px;
+  width:100%;
+  max-width:none;
+  min-width:0;
+  min-height:205px;
+  height:205px;
+  position:relative;left:auto;top:auto;
+  margin:0;
+  padding:8px 10px;
+  flex:none;
+  transform:none!important;
+  translate:none!important;
+  rotate:none!important;
+  animation:none;
+  transition:background-color .1s,box-shadow .1s;
+  box-shadow:inset 0 3px 0 #fff0cb, 2px 2px 0 #5c493e;
+  color:#352d29;
+  background:#e2cba8;
+  border:0;
+  border-radius:12px 11px 9px 10px;
+  cursor:pointer;
+  text-align:left;
+  outline:none;
+}
+html.play-base .play-hand-bay .fan .card:nth-child(3n+2){ background:#d6d3bc; }
+html.play-base .play-hand-bay .fan .card:nth-child(3n){ background:#d8b9b1; }
+html.play-base .play-hand-bay .fan .card.act {background:#707b6f;color:#faf0d8;}
+html.play-base .play-hand-bay .fan .card.hot,
+html.play-base .play-hand-bay .fan .card:hover {
+  box-shadow:inset 0 4px 0 #fff1bd,0 0 0 3px #f4d087;
+  background:#f6dfa9;
+}
+html.play-base .play-hand-bay .fan .card.on {
+  background:#f5daa3;
+  box-shadow:inset 0 4px 0 #fff1bd,0 0 0 3px #78d0bb;
+}
+html.play-base .play-hand-bay .fan .card .top {
+  min-height:41px;gap:8px;align-items:center;
+}
+html.play-base .play-hand-bay .fan .card .top .pc {
+  width:30px;height:34px;
+  margin:0;flex:none;
+}
+html.play-base .play-hand-bay .fan .card b {
+  font:700 clamp(14px,1.35vw,18px)/1 var(--play-title);
+  font-style:normal;white-space:normal;
+}
+html.play-base .play-hand-bay .fan .card small {
+  font:700 9px/1.2 var(--sans);
+  color:#615145;letter-spacing:0;
+}
+html.play-base .play-hand-bay .fan .card ul,
+html.play-base .play-hand-bay .fan .card .swap {display:none;}
+html.play-base .play-hand-bay .fan .card li,
+html.play-base .play-hand-bay .fan .card .top >span {min-width:0;}
+html.play-base .play-hand-bay .fan .card.idle {filter:saturate(.6);opacity:.7;}
+html.play-base .bar {
+  width:var(--scene-w);
+  margin:6px 0 0;padding:0 4px;
+  min-height:25px;height:25px;
+  border:0;background:transparent;
+}
+html.play-base .bar .status {
+  color:#d5c7aa;
+  font:700 13px/1.2 var(--sans);
+}
+
+/* ONE physical slab, not 4 individual bordered dashboards. A large
+   parchment-coloured graveyard with a smaller deep-cyan void compartment. */
+html.play-base .side.play-sidebar {
+  width:100%;
+  height:calc(100dvh - 56px);
+  min-height:460px;max-height:none;
+  margin:0;
+  padding:8px;
+  display:flex;flex-direction:column;gap:0;
+  position:relative;isolation:isolate;
+  border:0;border-radius:22px 18px 26px 20px;
+  box-shadow:inset 0 5px 0 rgba(255,215,156,.22),
+             0 6px 0 #4a3c32,5px 10px 0 #1c211f;
+  background:#a87856;
+  color:#3e3026;
+  overflow:visible;
+}
+html.play-base .side.play-sidebar::before {
+  content:"";
+  display:block;
+  position:absolute;right:13px;top:-2px;
+  width:39px;height:10px;
+  background:#6a8170;
+  clip-path:polygon(0 0,100% 0,100% 50%,75% 50%,75% 100%,0 100%);
+  border:0;pointer-events:none;
+}
+html.play-base .side.play-sidebar::after {
+  content:"";
+  display:block;
+  position:absolute;left:8px;bottom:-3px;
+  width:56px;height:9px;
+  background:#bd745d;
+  clip-path:polygon(0 0,100% 0,100% 70%,75% 70%,75% 100%,20% 100%,20% 70%,0 70%);
+  border:0;pointer-events:none;
+}
+html.play-base .play-side-head {
+  min-height:49px;height:49px;flex:0 0 49px;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:5px 14px 9px;
+  background:transparent;
+  border:0;
+}
+html.play-base .play-side-head .play-side-code {
+  display:inline;
+  font:700 10px/1 var(--sans);
+  letter-spacing:.045em;
+  color:#e4c79f;
+}
+html.play-base .play-side-head strong {
+  margin:0;
+  font:700 clamp(19px,2vw,25px)/1 var(--play-title);
+  color:#fcdfb6;
+  letter-spacing:0;
+}
+html.play-base .play-module {
+  padding:0;
+  border:0;
+  background:transparent;
+}
+html.play-base .play-module:first-of-type {
+  position:relative;
+  flex:1 1 auto;
+  min-height:0;
+  display:flex;flex-direction:column;
+  padding:0;
+  background:#d4b28b;
+  border-radius:17px 12px 8px 13px;
+  overflow:hidden;
+  box-shadow:inset 0 5px 0 rgba(255,231,184,.58),
+             inset -5px 0 0 rgba(101,68,48,.15),
+             0 3px 0 #74533e;
+}
+html.play-base .play-module:first-of-type > .play-module-label {
+  min-height:38px;margin:0;
+  padding:11px 16px 5px;
+  display:flex;align-items:baseline;justify-content:space-between;
+  color:#594435;
+  font:700 11px/1.1 var(--sans);
+  letter-spacing:.055em;
+}
+html.play-base .play-module-label::after {display:none;}
+html.play-base .play-scan-symbol {
+  color:#a16c55;
+  font-size:19px;
+  font-weight:700;
+}
+html.play-base #playPrimaryLabel {font-size:11px;opacity:.73;}
+html.play-base #playInspectorDock {
+  flex:1 1 auto;
+  min-height:0;
+  display:flex;flex-direction:column;
+  overflow:auto;
+  position:relative;
+  padding:0 13px 10px;
+}
+html.play-base #playDefaultOverview {
+  display:flex;flex-direction:column;
+  flex:1 1 auto;
+  min-height:0;
+  gap:8px;
+  padding:0;
+}
+html.play-base #playDefaultOverview[hidden],
+html.play-base #playInspectorClose[hidden] {display:none!important;}
+html.play-base .play-vault-head,
+html.play-base .play-vortex-head {
+  display:flex;align-items:baseline;justify-content:space-between;
+  border:0;
+  padding:0 3px 4px;
+  gap:9px;
+}
+html.play-base .play-vault-head strong {
+  font:700 25px/1 var(--play-title);
+  color:#49382f;
+}
+html.play-base .play-vortex-head strong {
+  font:700 18px/1 var(--play-title);
+  color:#3d5861;
+}
+html.play-base .play-vault-head small,
+html.play-base .play-vortex-head small {
+  font:700 10px/1.25 var(--sans);
+  color:#775949;
+}
+html.play-base .play-vortex-head small {color:#58717a;}
+html.play-base .play-grave-summary {
+  flex:1 1 61%;
+  min-height:110px;
+  display:grid;
+  grid-template-rows:repeat(2,minmax(0,1fr));
+  gap:0;
+  padding:0;
+  overflow:auto;
+  border:0;
+  border-radius:10px 9px 7px 8px;
+  background:#e7d0ac;
+  box-shadow:inset 0 4px 0 rgba(114,76,45,.13);
+}
+html.play-base .play-vault-row {
+  min-width:0;
+  display:flex;flex-direction:column;
+  align-items:stretch;
+  text-align:left;
+  padding:9px 13px 5px;
+  background:transparent;
+  border:0;border-radius:0;
+  box-shadow:none;
+  color:#41332c;
+  transition:background .12s;
+}
+html.play-base .play-vault-row + .play-vault-row {
+  border-top:3px dashed #c9ab83;
+}
+html.play-base .play-vault-row:hover,
+html.play-base .play-vault-row:focus-visible {
+  background:#f7dcb2;
+  outline-offset:-4px;
+}
+html.play-base .play-vault-row-head {
+  display:flex;justify-content:space-between;align-items:center;
+  color:#514237;
+  font:700 12px/1.25 var(--sans);
+}
+html.play-base .play-vault-row-head b {
+  font:700 14px/1.15 var(--play-title);
+}
+html.play-base .play-vault-row-head em {
+  color:#8d6d54;
+  font:700 11px/1 var(--sans);
+  font-style:normal;
+}
+html.play-base .play-ivory-mark{color:#946439;}
+html.play-base .play-obsidian-mark{color:#3f4b4c;}
+html.play-base .play-vault-row-pieces {
+  display:flex;flex-wrap:wrap;
+  align-content:flex-start;align-items:flex-start;
+  flex:1 1 auto;min-height:0;
+  gap:6px;padding:8px 0 5px;
+}
+html.play-base .play-fallen-token {
+  width:43px;height:43px;
+  display:inline-grid;place-items:center;
+  border:0;border-radius:10px 8px 9px 7px;
+  background:#d2ae7b;
+  box-shadow:inset 0 -3px 0 #b88e60;
+  image-rendering:pixelated;
+}
+html.play-base .play-fallen-token .pc,
+html.play-base .play-fallen-token img {
+  width:88%;height:88%;object-fit:contain;
+}
+html.play-base .play-vault-empty {
+  width:100%;display:flex;gap:7px;opacity:.55;
+}
+html.play-base .play-vault-empty i {
+  display:block;width:24px;height:28px;
+  border:0;border-radius:9px 9px 4px 4px;
+  background:#c7ac87;
+}
+html.play-base .play-vault-more {
+  margin-top:auto;
+  display:block;align-self:flex-end;
+  color:#9d7157;
+  font:700 10px/1 var(--sans);
+}
+html.play-base .play-vortex-head {margin-top:0;}
+html.play-base .play-vortex-summary {
+  flex:0 0 auto;
+  display:flex;align-items:center;
+  min-height:72px;max-height:117px;
+  gap:13px;
+  padding:7px 12px;
+  border:0;border-radius:12px 9px 13px 10px;
+  background:#33505a;
+  box-shadow:inset 0 4px 0 #446774, 0 3px 0 #243a40;
+}
+html.play-base .play-void-status {
+  min-width:80px;max-width:95px;
+  border:0;border-right:2px solid #6c9296;
+  padding-right:10px;
+}
+html.play-base .play-void-counter {
+  color:#b0d7cc;
+  font:700 28px/1 var(--play-title);
+}
+html.play-base .play-void-caption {
+  color:#b3cbc5;
+  font:700 10px/1.2 var(--sans);
+}
+html.play-base .play-void-pieces {
+  display:flex;flex-wrap:wrap;align-content:center;
+  gap:4px;min-width:0;min-height:35px;
+  overflow:auto;
+}
+html.play-base .play-vortex-token {
+  width:31px;height:33px;
+  border:0;background:#456977;
+  box-shadow:inset 0 -2px 0 #233942;
+}
+html.play-base .play-void-none {
+  font:700 11px/1 var(--sans);
+  color:#9ac7c7;
+}
+
+/* Same area, two states. A selected card/figure takes over the central
+   graveyard view; it NEVER adds a floating overlay above the board. */
+html.play-base .play-inspector-close {
+  align-self:flex-start;
+  margin:0 13px 9px;
+  padding:6px 10px;
+  background:#efd9b0;
+  border:0;border-radius:8px 7px 6px 8px;
+  box-shadow:0 3px 0 #a88b68;
+  color:#594735;
+  font:700 12px/1 var(--sans);
+}
+html.play-base #playInspectorDock > .inspect,
+html.play-base [data-details="left"] #playInspectorDock > .inspect {
+  position:relative!important;
+  top:auto!important;bottom:auto!important;
+  left:auto!important;right:auto!important;
+  inset:auto!important;
+  width:100%!important;
+  height:auto!important;
+  max-height:none;
+  min-height:0;
+  flex:1 1 auto;
+  margin:0;
+  padding:12px;
+  display:flex;flex-direction:column;align-items:center;
+  gap:9px;
+  overflow:auto;
+  background:#ead1aa;
+  color:#382c23;
+  border:0;border-radius:12px 10px 9px 11px;
+  box-shadow:inset 0 4px 0 #f7e3c2;
+  --sw:100%;--cw:clamp(170px,20vw,245px);
+  animation:none;
+}
+html.play-base #playInspectorDock > .inspect[hidden] {display:none!important;}
+html.play-base #playInspectorDock .inspect .card {
+  width:var(--cw);
+  max-width:100%;
+  position:relative;left:auto;top:auto;
+  flex:none;
+  transform:none!important;rotate:none;
+  border:0;border-radius:13px 10px 12px 11px;
+  padding:14px;
+  background:#f6e2ba;
+  color:#302a22;
+  box-shadow:0 4px 0 #b79570;
+  font-family:var(--sans);
+}
+html.play-base #playInspectorDock .inspect .card b {
+  font:700 clamp(19px,1.7vw,23px)/1.1 var(--play-title);
+}
+html.play-base #playInspectorDock .inspect .card small,
+html.play-base #playInspectorDock .inspect .card li {
+  font:600 13px/1.35 var(--sans);
+  color:#5f5143;
+}
+html.play-base #playInspectorDock .inspect .card.act {
+  background:#586b60;color:#f5e6ca;
+}
+html.play-base #playInspectorDock .inspect .card.act li{color:#f4e5cf;}
+html.play-base #playInspectorDock .inspect dt {
+  color:#7c513e;
+  font:700 12px/1.2 var(--sans);
+  font-style:normal;
+}
+html.play-base #playInspectorDock .inspect dd {
+  color:#47392e;
+  font:500 13px/1.35 var(--sans);
+}
+html.play-base #playInspectorDock .inspect dl {width:100%;}
+html.play-base #playInspectorDock .inspect .state {
+  font:700 13px/1.2 var(--sans);
+  color:#76583e;
+}
+
+/* Match history should feel like a small receipt, not the game's focus. */
+html.play-base .play-history-module {
+  flex:0 0 73px;height:73px;
+  min-height:0;
+  margin:7px 4px 0;
+  padding:5px 8px 3px;
+  border:0;border-radius:9px;
+  overflow:hidden;
+  background:rgba(238,207,167,.18);
+}
+html.play-base .play-history-module > .play-module-label {
+  margin:0 0 3px;
+  color:#f4dfc2;
+  font:700 10px/1.1 var(--sans);
+}
+html.play-base .play-sidebar .moves {
+  flex:1;min-height:0;max-height:none;
+  color:#f7e3c7;
+  font:600 12px/1.15 var(--sans);
+}
+html.play-base .play-sidebar .moves li {height:23px;min-height:23px;border:0;}
+html.play-base .play-sidebar .moves .m {color:#f4d6b3;border-radius:3px;}
+html.play-base .play-sidebar .moves .m.cur {background:#c78d61;color:#37291f;}
+html.play-base .play-controls {
+  flex:0 0 72px;
+  height:72px;
+  padding:7px 7px 0;
+  background:transparent;
+  border:0;
+}
+html.play-base .play-sidebar .nav {
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:6px;
+  padding:0;
+  margin:0 0 5px;
+  border:0;
+}
+html.play-base .play-sidebar .nav button {
+  height:26px;min-height:26px;
+  background:#d7b78d;
+  color:#4d3a2a;
+  border:0;border-radius:7px 6px 8px 6px;
+  box-shadow:0 2px 0 #70503c;
+}
+html.play-base .play-sidebar .nav button:hover {background:#f1d3a0;transform:none;}
+html.play-base .play-sidebar .actions {
+  display:flex;
+  gap:6px;
+  padding:0;
+}
+html.play-base .play-sidebar .actions .btn {
+  min-height:29px;
+  padding:5px 9px;
+  font:700 12px/1.05 var(--sans);
+  color:#3f342d;
+  background:#e5c69c;
+  border:0;border-radius:9px 7px 8px 7px;
+  box-shadow:0 3px 0 #6b4c36;
+}
+html.play-base .play-sidebar .actions .btn.undo {
+  background:#d7bc91;color:#3d3228;
+  border:0;
+}
+html.play-base .play-sidebar .actions .btn:disabled {opacity:.46;box-shadow:none;}
+html.play-base .info-btn {
+  border:0;border-radius:7px;
+  background:#d2b88a;color:#40362e;
+}
+html.play-base .play-wip {
+  font-family:var(--sans);
+  background:#dfc39a;
+  color:#3b3028;
+  border:0;border-radius:17px 12px 18px 14px;
+  box-shadow:0 6px 0 #7f5a43,0 18px 45px #131414aa;
+}
+html.play-base .play-wip__title {
+  font:700 24px/1.1 var(--play-title);
+  color:#47372e;
+}
+html.play-base .play-wip__body {color:#574637;opacity:1;font-size:15px;}
+html.play-base .play-wip__ok {
+  border:0;border-radius:8px;
+  color:#2e342e;background:#a5c9ab;
+  font:700 15px/1.2 var(--sans);
+  box-shadow:0 3px 0 #587360;
+}
+
+/* Adaptive fallback: desktop is primary, no animation feature flags
+   or browser-specific animation suppression are added. */
+@media(max-width:800px) {
+  html.play-base .stage,
+  html.play-base.adv .stage,
+  html.play-base.play-t010 .stage,
+  html.play-base.play-t010.adv .stage {
+    --bw:min(calc((100vw - 30px) / 1.451041667),calc((100dvh - 175px) / 1.451041667),455px);
+    --scene-w:calc(var(--bw)*1.451041667);
+    width:calc(100% - 16px);
+    display:flex;flex-direction:column;align-items:center;gap:12px;
+    padding:8px 0 28px;
+  }
+  html.play-base .game {width:min(100%,var(--scene-w));}
+  html.play-base .play-hand-bay,
+  html.play-base .bar {width:100%;}
+  html.play-base .side.play-sidebar {
+    width:min(100%,650px);
+    min-height:420px;
+    height:500px;
+  }
+  html.play-base .play-topbar-meta{display:none;}
+}
+@media(max-width:420px) {
+  html.play-base .play-hand-heading span:last-child{display:none;}
+  html.play-base .play-hand-bay {padding-left:6px;padding-right:6px;}
+  html.play-base .play-hand-bay .fan{gap:4px;}
+  html.play-base .play-hand-bay .fan .card{
+    padding:6px 5px;
+  }
+  html.play-base .play-hand-bay .fan .card b{font-size:13px;}
+  html.play-base .play-hand-bay .fan .card .top .pc{width:24px;height:27px;}
+  html.play-base .play-vault-empty i:nth-child(n+5){display:none;}
+}
