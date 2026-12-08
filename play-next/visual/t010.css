@@ -29,6 +29,13 @@ html.play-t010 .play-t010-art {
   pointer-events: none; user-select: none; z-index: 0;
 }
 html.play-t010 .board { border: 0; border-radius: 0; background: transparent; z-index: 1; }
+/* The existing application generates a full-screen SVG stone terrain and a
+   separate graffiti/tape layer. Both are opaque scenery and otherwise obscure
+   the approved T010 art. Hide ONLY those visual assets. Retain the game's
+   square hit targets, field effects, scars, pieces, and selection markers. */
+html.play-t010 #board > svg.tiles { display: none !important; }
+html.play-t010 #wrap > .marks { display: none !important; }
+
 html.play-t010 .pieces { z-index: 3; }
 html.play-t010 .board-wrap > .frame { visibility: hidden; }
 html.play-t010 .sq.l, html.play-t010 .sq.d { background: transparent !important; }
