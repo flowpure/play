@@ -18,6 +18,9 @@ assert.match(css, /html\.play-t010 #board > svg\.tiles\s*\{\s*display:\s*none\s*
 assert.match(css, /html\.play-t010 #wrap > \.marks\s*\{\s*display:\s*none\s*!important/,'T010 must hide the old graffiti');
 assert.doesNotMatch(css, /\.play-t010 #pieces\s*\{[^}]*display:\s*none/,'Figures must stay visible');
 assert.doesNotMatch(css, /\.play-t010 \.scars\s*\{[^}]*display:\s*none/,'Battle scars must stay visible');
+assert.doesNotMatch(css, /html\\.play-t010 \\.hand \\.card/, 'Card visuals must remain original until jointly approved');
+assert.doesNotMatch(css, /html\\.play-t010 \\.side\\s*\\{[^}]*background:/, 'Do not apply generic side-panel restyling');
+
 assert.match(css, /image-rendering:\s*pixelated/,'Nearest-neighbor scaling must be active');
 assert.match(adapter, /img\.naturalWidth !== grid\.arenaPixels/,'Image size must be validated');
 assert.match(adapter, /img\.addEventListener\('error'/,'Original board must remain fallback on missing asset');
