@@ -148,16 +148,22 @@ html.play-base .stage,
 html.play-base.adv .stage,
 html.play-base.play-a01 .stage,
 html.play-base.play-a01.adv .stage {
+  --stage-gap: clamp(18px,2vw,32px);
   --bw: clamp(205px,
-     min(calc(100dvh - 202px), calc(100vw - 365px)),
+     min(calc(100dvh - 202px), calc(100vw - 410px)),
      1450px);
   --scene-w: var(--bw);
+  /* The current right-hand raster has a 2:3 aspect ratio. Do not let its
+     grid track absorb all remaining space: center the two visible modules. */
+  --rail-w: min(calc(100% - var(--scene-w) - var(--stage-gap)),
+                calc((100dvh - 56px) * 2 / 3));
   --fw: 0px;
   display:grid;
-  grid-template-columns: var(--scene-w) minmax(0,1fr);
-  column-gap: clamp(10px,1.35vw,22px);
+  grid-template-columns: var(--scene-w) minmax(0,var(--rail-w));
+  column-gap: var(--stage-gap);
+  justify-content:center;
   align-items:start;
-  width:min(calc(100% - 24px),1800px);
+  width:min(calc(100% - 64px),1800px);
   padding:7px 0 20px;
   margin:0 auto;
   min-height:calc(100dvh - 38px);
