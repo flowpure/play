@@ -151,7 +151,7 @@ html.play-base.adv .stage,
 html.play-base.play-t010 .stage,
 html.play-base.play-t010.adv .stage {
   --bw: clamp(205px,
-     min(calc((100dvh - 172px) / 1.451041667),
+     min(calc((100dvh - 194px) / 1.451041667),
          calc((100vw - 365px) / 1.451041667)),
      630px);
   --scene-w: calc(var(--bw) * 1.451041667);
