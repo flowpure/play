@@ -1,11 +1,15 @@
-# Visueller Adapter: T010
+# PLAY · visual integration
 
-Kein Rewrite der Engine. Die kopierte Anwendung unter `play-next/` bleibt funktionsgleich.
+There is one active worksite: `https://play.cnud.me/play-next/`. The GitHub Pages site serves `main`.
 
-* `visual/t010.css` verändert ausschließlich den Look, wenn die freigegebene Arena geladen wurde.
-* `visual/t010.js` lädt `assets/arena/t010-aligned.png`, prüft **557×557** und aktiviert erst danach die Pixel-Art-Darstellung.
-* Original-Arena-Tile-Ausschnitt: **x=84, y=89, 384×384**, also **8×8 Felder à 48px**.
-* Das HTML-Brett, die Figuren-Positionen, Klickkoordinaten, Karten, Animationen und Regeln bleiben in der Original-App.
-* `?classic` deaktiviert den Adapter jederzeit. Fehlt das Asset, bleibt der ursprüngliche Look erhalten.
-* Die T010-PNG wird als **separate Produktionsdatei** verwaltet; sie ist noch **nicht** auf GitHub gespeichert. Nie eine neue Grafik als Ersatz generieren.
-* Die vorhandenen SVG-Schachfiguren sind temporär. Nach der Abnahme der Arena kommen eigens gestaltete Sprites.
+- `t010-aligned.png` is the approved source image.
+- `geometry.js` owns the 557px scene / 384px board alignment and both orientations.
+- `t010.js` loads T010 with validation and keeps the existing game as fallback.
+- `t010.css` replaces **only** the original generated stone terrain and graffiti; it retains the existing game's cards, buttons, figures, effects and controls.
+- `audit.js` is optional and appears with `?audit=1`; it does not change move logic.
+- `wip.js` shows the small English notice at each page entry.
+- `?classic` is the explicit Classic gameplay fallback.
+
+Mobile layout is secondary for now; motion and effects must be tested rather than disabled when mobile is improved.
+
+Never change `/chess/` for this project. New figure, card and UI visual choices remain subject to joint review. When the game is finished, rename the public directory and remove the WIP notice as part of the final release.
