@@ -1,13 +1,14 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en" class="play-base" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PLAY Next — Advanced</title>
+<title>PLAY · After Age — Early Access</title>
 <meta name="theme-color" content="#f5f5f7">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="visual/t010.css">
 <link rel="stylesheet" href="visual/wip.css">
+<link rel="stylesheet" href="visual/base-screen.css">
 <script>
   (function () {
     var t; try { t = localStorage.getItem('play.chess.theme'); } catch (e) {}
@@ -16,6 +17,21 @@
 </script>
 </head>
 <body>
+<header class="play-topbar">
+  <div class="play-topbar-inner">
+    <div class="play-identity" aria-label="PLAY, After Age">
+      <span class="play-mark" aria-hidden="true">P</span>
+      <span>
+        <strong class="play-brand-name">PLAY</strong>
+        <small class="play-brand-sub">AFTER AGE / MATCH TERMINAL</small>
+      </span>
+    </div>
+    <div class="play-topbar-meta" aria-label="Early access">
+      <i class="play-pulse" aria-hidden="true"></i>
+      <span>RELIC PROTOCOL</span><strong>EARLY ACCESS / 01</strong>
+    </div>
+  </div>
+</header>
 
 <div class="corner">
   <button id="menuBtn" class="icon" aria-label="Settings" aria-expanded="false" aria-controls="menu">
@@ -40,6 +56,11 @@
 
 <main class="stage">
   <div class="game">
+    <div class="play-chapter">
+      <span class="play-index">01 / FIELD</span>
+      <strong>THE RELIC ARENA</strong>
+      <em>8 × 8 / LIVE BOARD</em>
+    </div>
     <div class="board-wrap" id="wrap">
       <div class="board" id="board"></div>
       <div class="pieces" id="pieces"></div>
@@ -56,15 +77,38 @@
         </div>
       </div>
     </div>
-    <div class="hand" id="hand" hidden aria-label="Cards"></div>
+    <div class="play-arena-caption" aria-hidden="true">
+      <span>AFTER AGE // TERRITORY</span><span>RELIC SITE 001</span>
+    </div>
+    <section class="play-hand-bay" aria-label="Your relic hand">
+      <div class="play-hand-heading"><span>02 / RELIC HAND</span><span>Cards &amp; abilities</span></div>
+      <div class="hand" id="hand" hidden aria-label="Cards"></div>
+    </section>
     <div class="bar">
       <span class="status">
         <span id="status"></span><span class="thinking" id="thinking"><i></i><i></i><i></i></span>
       </span>
     </div>
   </div>
-  <aside class="side" aria-label="Moves">
-    <ol class="moves" id="moves"></ol>
+  <aside class="side play-sidebar" aria-label="Field terminal">
+    <div class="play-side-head">
+      <span class="play-side-code">TERMINAL // 03</span>
+      <strong>FIELD TERMINAL</strong>
+    </div>
+    <section class="play-module" aria-label="Unit and relic details">
+      <div class="play-module-label">UNIT / RELIC SCANNER</div>
+      <div id="playInspectorDock">
+        <div class="play-inspector-idle">
+          <b>AWAITING SELECTION</b>
+          <p>Inspect a unit or choose a card to reveal its record.</p>
+        </div>
+      </div>
+    </section>
+    <section class="play-module play-history-module" aria-label="Move history">
+      <div class="play-module-label">MATCH RECORD</div>
+      <ol class="moves" id="moves"></ol>
+    </section>
+    <section class="play-module play-controls" aria-label="Match controls">
     <div class="nav" role="group" aria-label="Browse moves">
       <button data-nav="first" aria-label="First move"><svg viewBox="0 0 24 24"><path d="M6 5v14"/><path d="M18 6l-7 6 7 6z"/></svg></button>
       <button data-nav="prev" aria-label="Previous move"><svg viewBox="0 0 24 24"><path d="M16 6l-7 6 7 6z"/></svg></button>
@@ -79,6 +123,7 @@
       </button>
       <button id="actionBtn" class="btn"></button>
     </div>
+    </section>
   </aside>
 </main>
 
@@ -104,5 +149,6 @@
 <script src="visual/t010.js"></script>
 <script src="visual/wip.js"></script>
 <script src="visual/audit.js"></script>
+<script src="visual/base-screen.js"></script>
 </body>
 </html>
