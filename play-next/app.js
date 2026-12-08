@@ -2168,7 +2168,8 @@
     const ofUnit = (u) => {
       if (!u || u.where !== 'board') return;
       const st = statusOf(u, adv);
-      if (!u.cls && !st.length) return;
+      // After Age: every selected figure has a readable record, including
+      // unclassed starting pieces. The original card rendering is reused.
       if (u.cls) ofCard(u.cls, u.c);
       else {                                                         // no class, but something to know: a plain card of its statuses
         card = `<div class="card plain">${face(u.c, u.t, PNAME[u.t], 'No class', st.map(([, w]) => STATUS_LINE[w.replace(/^\d+ /, '# ')] || w), ['Status'])}</div>`;
@@ -2197,6 +2198,17 @@
     const h = inspectHtml();
     inspEl.hidden = !h;
     if (inspEl.dataset.h !== h) { inspEl.dataset.h = h; inspEl.innerHTML = h; }
+    // Both views share one physical console slot: the default graveyard/vortex
+    // recedes while the original full card inspector is open.
+    const overview = $('playDefaultOverview');
+    if (overview) {
+      overview.hidden = !!h;
+      const back = $('playInspectorClose');
+      if (back) back.hidden = !h;
+      const label = $('playPrimaryLabel');
+      if (label) label.textContent = h ? 'UNIT / RELIC RECORD' : 'THE FALLEN / GRAVEYARD';
+      renderPlayBaseOverview();
+    }
   }
   /* hovering a classed piece: a small status tag on the piece, faint at once, clear after a short rest */
   const REST = 850;
@@ -2313,6 +2325,38 @@
      Tapping it opens the full overview beside the board. */
   const TROPHY = (u) => (u.was === 'Unicorn' ? 6 : ADV.VALUE[u.t] || 0);
   const tile = (p, cls) => `<span class="tile ${cls || ''}">${pieceImg(p)}</span>`;
+
+  /* After Age base console: read-only overview of the REAL Advanced state.
+     No second graveyard model, no mutation and no replacement of the original
+     detailed grave/trophy/vortex inspector. */
+  function renderPlayBaseOverview() {
+    const grave = $('playGraveSummary'), vortex = $('playVortexSummary');
+    if (!grave || !vortex || !ADV || !G) return;
+    const adv = shown().adv;
+    if (!adv) return;
+    const mine = G.player, foe = mine === 'w' ? 'b' : 'w';
+    const token = (id, gone = false) => {
+      const u = adv.units[id];
+      if (!u) return '';
+      return `<span class="play-fallen-token${gone ? ' play-vortex-token' : ''}" title="${PNAME[u.t]} · ${u.c === mine ? 'Yours' : 'Opponent'}">${pieceImg(u.c + u.t)}</span>`;
+    };
+    const empty = `<span class="play-vault-empty" aria-label="No captured figures yet">${Array.from({ length: 6 }, () => '<i></i>').join('')}</span>`;
+    const vault = (side, label, id, type) => {
+      const units = adv.grave[side], isMine = side === mine;
+      return `<button class="play-vault-row" type="button" data-play-grave="${id}" aria-label="Inspect ${label.toLowerCase()} and resurrection costs">
+        <span class="play-vault-row-head"><b class="${isMine ? 'play-ivory-mark' : 'play-obsidian-mark'}">${label}</b><em>${units.length} / FALLEN</em></span>
+        <span class="play-vault-row-pieces">${units.length ? units.slice(0, 12).map(u => token(u)).join('') + (units.length > 12 ? `<small>+${units.length - 12}</small>` : '') : empty}</span>
+        <span class="play-vault-more" aria-hidden="true">DETAILS &gt;</span>
+      </button>`;
+    };
+    const gh = vault(mine, 'YOUR SIDE', 'tallyMe') + vault(foe, 'OTHER SIDE', 'tallyFoe');
+    if (grave.dataset.h !== gh) { grave.dataset.h = gh; grave.innerHTML = gh; }
+    const lost = adv.vortex.filter(id => !!adv.units[id]);
+    const vh = `<div class="play-void-status"><span class="play-void-counter">${lost.length.toString().padStart(2, '0')}</span><span class="play-void-caption">IRRETRIEVABLE<br>NO RETURN</span></div>
+      <div class="play-void-pieces">${lost.length ? lost.slice(0, 12).map(id => token(id, true)).join('') + (lost.length > 12 ? `<small>+${lost.length - 12}</small>` : '') : '<span class="play-void-none">VOID IS EMPTY</span>'}</div>`;
+    if (vortex.dataset.h !== vh) { vortex.dataset.h = vh; vortex.innerHTML = vh; }
+  }
+
   function renderGraves() {
     if (!ADV) return;
     const adv = shown().adv;
@@ -2363,9 +2407,33 @@
   }
   addEventListener('click', (e) => {
     if (!ADV || !G) return;
-    const g = e.target.closest && e.target.closest('.grave');
-    if (g) { graveOpen = graveOpen === g.dataset.side ? null : g.dataset.side; renderGraves(); renderInspect(); return; }
+    const g = e.target.closest && e.target.closest('.grave, [data-play-grave]');
+    if (g) {
+      const id = g.dataset.playGrave || g.dataset.side;
+      graveOpen = graveOpen === id ? null : id;
+      renderGraves(); renderInspect(); return;
+    }
     if (graveOpen && !e.target.closest('.inspect')) { graveOpen = null; renderGraves(); renderInspect(); }
+  });
+  /* A second tap on the hand card already toggles the original pick state.
+     The physical console also gets an explicit close action, while clicks
+     outside interactive game regions dismiss inspection without moving pieces. */
+  function closePlayDetails() {
+    if (!ADV || !G) return;
+    pick = null; selected = -1; inspectSq = -1; graveOpen = null;
+    chipPin = chipK = null; aimSq = -1;
+    renderGraves();
+    refresh();
+  }
+  const playClose = $('playInspectorClose');
+  if (playClose) playClose.addEventListener('click', (e) => { e.stopPropagation(); closePlayDetails(); });
+  addEventListener('pointerdown', (e) => {
+    if (!playClose || playClose.hidden || !ADV || !G) return;
+    if (e.target.closest && e.target.closest('#wrap, #hand, #playInspectorDock, #playInspectorClose, .foehand')) return;
+    closePlayDetails();
+  });
+  inspEl.addEventListener('click', (e) => {
+    if (e.target.closest && e.target.closest('.card') && !e.target.closest('a, button')) closePlayDetails();
   });
   /* a card or an ability: costs the turn like a move */
   function commitAct(a) {
