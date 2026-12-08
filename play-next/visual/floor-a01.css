@@ -1,0 +1,14 @@
+/* A01 — native floor, independent of future arena surround. */
+html.play-a01 #wrap { isolation: isolate; overflow: visible; }
+html.play-a01 .play-floor-a01 {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  display: block; max-width: none;
+  image-rendering: crisp-edges; image-rendering: pixelated;
+  pointer-events: none; user-select: none; z-index: 0;
+}
+html.play-a01 #board { background: transparent; border-radius: 0; z-index: 1; }
+html.play-a01 #pieces { z-index: 3; }
+html.play-a01 #board > svg.tiles { display: none !important; }
+html.play-a01 #wrap > .marks { display: none !important; }
+html.play-a01 #wrap > .frame { visibility: hidden; }
+html.play-a01 .sq.l, html.play-a01 .sq.d { background: transparent !important; }

@@ -1,10 +1,3 @@
-# PLAY — T010 arena asset
+# A01 floor
 
-`t010-aligned.png` is the approved original arena, now used by the single public WIP at `/play-next/`.
-
-- Image: 557 × 557 native pixels
-- Board: 8 × 8 cells, 48 × 48 pixels each (384 × 384)
-- Board origin: x = 84, y = 89
-- SHA-256: `843d97b397584ace76f1ab6dab47426ebee0ada696a1e9ed2ed44c3a71ecb82d`
-
-This is the existing approved art, not a new artwork approval for cards or pieces. All future visual changes are evaluated on the single live WIP page.
+The active floor is a01/board.png (384×384). a01/tiles/ contains the eight light and eight dark 48×48 native PNG tiles; layout.json describes their original arrangement. The wide outer margins were reduced by two source pixels per side with nearest-neighbor resizing to preserve the established tile shapes. The T010 full-scene PNG is removed from the current branch; it remains in Git history. Surrounding arena art is a separate future layer.

@@ -1,4 +1,4 @@
-/* PLAY Next: single source of truth for the T010 / 8x8 geometry.
+/* PLAY Next: single source of truth for the A01 / 8x8 geometry.
  * This module is deliberately independent of the chess rules and UI.
  * Coordinates: file 0=a, rank 0=1 (white's bottom rank).
  * The arena illustration is never warped to the board.
@@ -7,7 +7,7 @@
   'use strict';
   const geometry = Object.freeze({
     files: 8, ranks: 8, tile: 48, boardPixels: 384,
-    arenaPixels: 557, boardX: 84, boardY: 89
+    arenaPixels: 384, boardX: 0, boardY: 0
   });
 
   function screenCell(file, rank, flipped) {

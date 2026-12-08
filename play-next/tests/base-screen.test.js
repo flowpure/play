@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict');
 const root=path.join(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const html=read('index.html'),css=read('visual/surface-v2.css'),shell=read('visual/base-screen.js');
-const game=read('app.js'),arena=read('visual/t010.css');
+const game=read('app.js'),arena=read('visual/floor-a01.css');
 const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
 for(const id of ['wrap','board','pieces','hand','moves','status','actionBtn','undoBtn','banner','promo','promoChoices','tallyMe','tallyFoe','themeSeg','elo','fx','playInspectorDock','playGraveSummary','playVortexSummary']) {
  assert.equal(ids.filter(x=>x===id).length,1,'Missing or duplicated '+id);
@@ -12,7 +12,7 @@ for(const id of ['wrap','board','pieces','hand','moves','status','actionBtn','un
 assert.match(html,/href="visual\/surface-v2\.css"/);
 assert.doesNotMatch(html,/href="visual\/(base-screen|pixel-language)\.css"/);
 assert.match(html,/src="visual\/base-screen\.js"/);
-assert.match(html,/src="visual\/t010\.js"/);
+assert.match(html,/src="visual\/floor-a01\.js"/);
 assert.match(html,/src="visual\/wip\.js"/);
 assert.ok(html.indexOf('src="app.js"') < html.indexOf('src="visual/base-screen.js"'));
 assert.match(html,/!new URLSearchParams\(location\.search\)\.has\('classic'\)/);

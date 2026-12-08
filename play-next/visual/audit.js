@@ -32,24 +32,24 @@
   document.body.appendChild(panel);
   const run = () => {
     const rect = board.getBoundingClientRect(), pr = pieces.getBoundingClientRect();
-    const expected = g.arenaRect(rect), art = wrap.querySelector('.play-t010-art');
+    const expected = g.arenaRect(rect), art = wrap.querySelector('.play-floor-a01');
     const ar = art && art.getBoundingClientRect();
     const cases = [
       ['Advanced engine', !!(window.Chess && window.Chess.Adv && document.documentElement.classList.contains('adv'))],
       ['64 logical cells', board.querySelectorAll(':scope > .sq').length === 64],
       ['figures / board aligned', close(rect.left, pr.left) && close(rect.top, pr.top) && close(rect.width, pr.width) && close(rect.height, pr.height)],
-      ['T010 image present', !!art && art.naturalWidth === 557 && art.naturalHeight === 557],
+      ['A01 image present', !!art && art.naturalWidth === 384 && art.naturalHeight === 384],
       ['legacy tile SVG hidden', !!board.querySelector(':scope > svg.tiles') && getComputedStyle(board.querySelector(':scope > svg.tiles')).display === 'none'],
       ['legacy graffiti hidden', !!wrap.querySelector(':scope > .marks') && getComputedStyle(wrap.querySelector(':scope > .marks')).display === 'none'],
-      ['T010 x', !!ar && close(ar.left, expected.left)],
-      ['T010 y', !!ar && close(ar.top, expected.top)],
-      ['T010 width', !!ar && close(ar.width, expected.width)],
-      ['T010 height', !!ar && close(ar.height, expected.height)],
+      ['A01 x', !!ar && close(ar.left, expected.left)],
+      ['A01 y', !!ar && close(ar.top, expected.top)],
+      ['A01 width', !!ar && close(ar.width, expected.width)],
+      ['A01 height', !!ar && close(ar.height, expected.height)],
       ['top-left logical corner', g.cellFromPoint(rect.left + rect.width / 16, rect.top + rect.height / 16, rect, false)?.file === 0],
       ['flipped logical corner', g.cellFromPoint(rect.left + rect.width / 16, rect.top + rect.height / 16, rect, true)?.file === 7]
     ];
     const passed = cases.filter(([_, ok]) => ok).length;
-    panel.textContent = 'PLAY NEXT · T010 AUDIT\n' +
+    panel.textContent = 'PLAY NEXT · A01 AUDIT\n' +
       cases.map(([name, ok]) => (ok ? '✓ ' : '✗ ') + name).join('\n') +
       '\n' + passed + '/' + cases.length +
       ' · Board ' + Math.round(rect.width) + '×' + Math.round(rect.height) + 'px' +

@@ -1,13 +1,11 @@
-# PLAY / After Age · visual V2
+# After Age — visual layers
 
-One publicly accessible WIP: https://play.cnud.me/play-next/
+A01 floor: assets/arena/a01/board.png, 384 × 384 native pixels (64 squares, 48 × 48 each). The source tiles and placement are stored alongside it. The original T010 image and adapter are retired. The scene surround and physical Vortex art will be separate future assets. Existing game rules, pieces, card actions, grave/vortex state and animations are unchanged.
 
-- `surface-v2.css`: **the sole active outer style**. Opaque material blocks, readable text, organic stepped-feeling silhouettes, dominant graveyard, smaller vortex, height-first board and simple three-card heads.
-- `base-screen.js`: only relocates the already-existing Advanced inspector DOM node into the side surface; not a new game renderer.
-- `t010.css` / `t010.js`: existing approved top-down arena, with the original illustrated Vortex at board-right, centered between ranks 4 and 5. Original game squares and FX stay active.
-- `geometry.js`: native 557px art, 384px interactive board, offset 84/89, both orientations.
-- `wip.js`: English notice on each visit; no stored dismissal.
-- `audit.js`: optional alignment diagnostics under `?audit=1`.
-- `../assets/fonts/`: self-hosted OFL title fonts; body uses readable system text.
+- floor-a01.js / floor-a01.css: load the exact floor behind gameplay.
+- geometry.js: coordinate contract; both orientations.
+- surface-v2.css and right-surface-01.css/js: existing interface, not redesigned.
+- audit.js: optional grid diagnostics.
+- wip.js: English WIP notice.
 
-The V1 outer styles and unused metal/paper/void frame tiles were retired, rather than kept stacked under V2. No changes were made to the original `chess/` project. Real browser review is still required to approve visual quality and complete playability.
+The original chess/ project is independent.

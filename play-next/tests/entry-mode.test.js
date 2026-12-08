@@ -17,7 +17,7 @@ assert.match(app, /const ADV = !new URLSearchParams\(location\.search\)\.has\('c
 assert.match(advanced, /root\.Chess\.Adv =/);
 assert.ok(html.indexOf('advanced/core.js') < html.indexOf('<script src="app.js"></script>'));
 assert.ok(html.includes('visual/geometry.js'));
-assert.ok(html.indexOf('visual/geometry.js') < html.indexOf('visual/t010.js'));
+assert.ok(html.indexOf('visual/geometry.js') < html.indexOf('visual/floor-a01.js'));
 assert.ok(html.includes('visual/wip.js'));
 
 const modes = [

@@ -37,7 +37,7 @@ html.play-base {
   --play-moss: #62735d;
   --play-rust: #b76848;
   --play-cyan: #7bb9b4;
-  --scene-ratio: 1.451041667;
+  --scene-ratio: 1;
 }
 html.play-base,
 html.play-base body {
@@ -60,7 +60,7 @@ html.play-base a:focus-visible {
   outline-offset: 3px; border-radius: 2px;
 }
 html.play-base img,
-html.play-base .play-t010-art { image-rendering: pixelated; }
+html.play-base .play-floor-a01 { image-rendering: pixelated; }
 html.play-base .play-faded { font: 700 10px/1.2 var(--sans); opacity: .73; }
 html.play-base [hidden] { display: none !important; }
 
@@ -143,18 +143,15 @@ html.play-base #sideSeg,
 html.play-base .menu-label.adv-only,
 html.play-base #menu > .menu-label:first-child {display:none!important;}
 
-/* BOARD FIRST: its native 557px image occupies 557/384 of the logical
-   8x8 board both horizontally and vertically. Height is the limiting axis
-   until horizontal room for the right sidebar runs out. */
+/* A01 fills the logical 8x8 board exactly; height first. */
 html.play-base .stage,
 html.play-base.adv .stage,
-html.play-base.play-t010 .stage,
-html.play-base.play-t010.adv .stage {
+html.play-base.play-a01 .stage,
+html.play-base.play-a01.adv .stage {
   --bw: clamp(205px,
-     min(calc((100dvh - 194px) / 1.451041667),
-         calc((100vw - 365px) / 1.451041667)),
-     630px);
-  --scene-w: calc(var(--bw) * 1.451041667);
+     min(calc(100dvh - 202px), calc(100vw - 365px)),
+     1450px);
+  --scene-w: var(--bw);
   --fw: 0px;
   display:grid;
   grid-template-columns: var(--scene-w) minmax(0,1fr);
@@ -176,17 +173,17 @@ html.play-base .game {
 html.play-base .play-chapter,
 html.play-base .play-arena-caption { display:none!important; }
 html.play-base .board-wrap,
-html.play-base.play-t010 .board-wrap {
+html.play-base.play-a01 .board-wrap {
   flex:none;
   width:var(--bw);
   aspect-ratio:1;
-  margin:calc(var(--bw) * .23177083) 0 calc(var(--bw) * .21875);
+  margin:0 0 8px;
   overflow:visible;
 }
 html.play-base #board, html.play-base #pieces {
   width:100%;height:100%;
 }
-html.play-base .play-t010-art {
+html.play-base .play-floor-a01 {
   filter:drop-shadow(3px 6px 0 rgba(26,24,21,.23));
   image-rendering:pixelated;
 }
@@ -203,7 +200,7 @@ html.play-base .sq i.fl {bottom:4%;right:5%;}
    the original full card lives in the right-hand inspection surface.
    The fan stays the original clickable DOM, without overlapping the board. */
 html.play-base .play-hand-bay,
-html.play-base.play-t010 .play-hand-bay {
+html.play-base.play-a01 .play-hand-bay {
   width:var(--scene-w);
   min-height:91px;
   height:91px;
@@ -747,10 +744,10 @@ html.play-base .play-wip__ok {
 @media(max-width:800px) {
   html.play-base .stage,
   html.play-base.adv .stage,
-  html.play-base.play-t010 .stage,
-  html.play-base.play-t010.adv .stage {
-    --bw:min(calc((100vw - 30px) / 1.451041667),calc((100dvh - 175px) / 1.451041667),455px);
-    --scene-w:calc(var(--bw)*1.451041667);
+  html.play-base.play-a01 .stage,
+  html.play-base.play-a01.adv .stage {
+    --bw:max(128px,min(calc(100vw - 30px),calc(100dvh - 202px),650px));
+    --scene-w:var(--bw);
     width:calc(100% - 16px);
     display:flex;flex-direction:column;align-items:center;gap:12px;
     padding:8px 0 28px;

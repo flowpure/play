@@ -2,9 +2,9 @@
 
 https://play.cnud.me/play-next/
 
-**V2 live:** a complete new surface around the existing top-down T010 chess arena, with substantial opaque, warm material areas rather than glass panels or repeated texture borders. This is a genuine redesign, not a reskin of V1.
+**V2 live:** a complete new surface around the top-down A01 tiled floor, with substantial opaque, warm material areas rather than glass panels or repeated texture borders. This is a genuine redesign, not a reskin of V1.
 
-The playable arena is always height-first sized. It retains the original 557×557 T010 art and 384×384/48px chess-grid geometry. The already drawn Vortex lies at the right edge, between board ranks 4 and 5.
+The playable floor is height-first sized. A01 is assembled from 16 individual 48×48 PNG tiles into an exact 384×384 PNG. The retired T010 scenery is no longer loaded. The future arena surround and physical Vortex art will be separate layers; the existing Vortex game state and sidebar are unchanged.
 
 Under the arena, the **actual Advanced card-hand DOM** shows the upper portions of three simple cards at a time; more than three can be scrolled horizontally. Clicking one shows its full original rules/graphics in the right-side inspector. Click it again or click outside to dismiss. The hand never overlaps the board.
 
