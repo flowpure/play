@@ -1,15 +1,13 @@
-# PLAY · visual integration
+# PLAY / After Age · visual V2
 
-There is one active worksite: `https://play.cnud.me/play-next/`. The GitHub Pages site serves `main`.
+One publicly accessible WIP: https://play.cnud.me/play-next/
 
-- `t010-aligned.png` is the approved source image.
-- `geometry.js` owns the 557px scene / 384px board alignment and both orientations.
-- `t010.js` loads T010 with validation and keeps the existing game as fallback.
-- `t010.css` replaces **only** the original generated stone terrain and graffiti; it retains the existing game's cards, buttons, figures, effects and controls.
-- `audit.js` is optional and appears with `?audit=1`; it does not change move logic.
-- `wip.js` shows the small English notice at each page entry.
-- `?classic` is the explicit Classic gameplay fallback.
+- `surface-v2.css`: **the sole active outer style**. Opaque material blocks, readable text, organic stepped-feeling silhouettes, dominant graveyard, smaller vortex, height-first board and simple three-card heads.
+- `base-screen.js`: only relocates the already-existing Advanced inspector DOM node into the side surface; not a new game renderer.
+- `t010.css` / `t010.js`: existing approved top-down arena, with the original illustrated Vortex at board-right, centered between ranks 4 and 5. Original game squares and FX stay active.
+- `geometry.js`: native 557px art, 384px interactive board, offset 84/89, both orientations.
+- `wip.js`: English notice on each visit; no stored dismissal.
+- `audit.js`: optional alignment diagnostics under `?audit=1`.
+- `../assets/fonts/`: self-hosted OFL title fonts; body uses readable system text.
 
-Mobile layout is secondary for now; motion and effects must be tested rather than disabled when mobile is improved.
-
-Never change `/chess/` for this project. New figure, card and UI visual choices remain subject to joint review. When the game is finished, rename the public directory and remove the WIP notice as part of the final release.
+The V1 outer styles and unused metal/paper/void frame tiles were retired, rather than kept stacked under V2. No changes were made to the original `chess/` project. Real browser review is still required to approve visual quality and complete playability.

@@ -1,27 +1,21 @@
-# PLAY · work in progress
+# PLAY / After Age — single public worksite
 
-**One active test/build page:** https://play.cnud.me/play-next/
+https://play.cnud.me/play-next/
 
-PLAY now has an **After Age Base Screen V1**: compact desktop composition, T010 terrain, the original interactive Advanced card fan, a fixed relic console for the existing card/unit inspector, match history and real game controls. No new final figure art has been introduced. The original chess logic, abilities and animations remain in place.
+**V2 live:** a complete new surface around the existing top-down T010 chess arena, with substantial opaque, warm material areas rather than glass panels or repeated texture borders. This is a genuine redesign, not a reskin of V1.
 
-- Every visit shows a friendly English work-in-progress note; use **Okay** to continue.
-- `?classic` opens Classic chess instead of the Advanced mechanics.
-- `?audit=1` shows an optional coordinate/debug overlay to check the T010 board geometry. It does not change gameplay.
-- The arena is 557×557 original pixels; board at x=84, y=89, 8×8 tiles, 48px each.
-- The existing game under `/chess/` is unchanged.
+The playable arena is always height-first sized. It retains the original 557×557 T010 art and 384×384/48px chess-grid geometry. The already drawn Vortex lies at the right edge, between board ranks 4 and 5.
 
-## Next visual tasks
+Under the arena, the **actual Advanced card-hand DOM** shows the upper portions of three simple cards at a time; more than three can be scrolled horizontally. Clicking one shows its full original rules/graphics in the right-side inspector. Click it again or click outside to dismiss. The hand never overlaps the board.
 
-1. Visually review **Base Screen V1** on the live page: panel proportions, actual card inspector, fan hover, readability and T010/figure cohesion.
-2. Refine only necessary layout details (desktop first), then begin joint design of the final Elfenbein/Obsidian figure family.
-3. Jointly develop and approve final Elfenbein/Obsidian figures, card art and UI details.
-4. Address mobile layout and **visible animations** deliberately, without removing effects.
-5. On completion, choose the final public name/path, build a polished start interface, remove the WIP notice, and localize the English UI into German.
+The right side is one connected found-material slab. Its default shows the actual graveyard state prominently and the smaller Vortex state below. Selecting a unit or card switches the **same area** to details; controls and a small log remain underneath.
 
-The public path `/play-next/` is provisional and independent of any Git branch name. We are now working **directly under `play-next/` on `main`**; the older development branch is not the active workflow.
+The interface develops in English; final German localization is a separate release step. The WIP popup opens on every visit. `?classic` is the fallback to Classic, and `?audit=1` offers grid/arena diagnostics.
 
-## Checks
+`chess/` stays untouched. No new figure art, final cards, or new engine has been created. Original Advanced classes, AI, moves and animations still power the game.
 
-From `play-next/` run `npm test` (Node.js; no build step or npm install required). The optional `advanced/test.html` includes the existing engine regression scenarios.
+## Verification
 
-**Status:** The exact copied Advanced engine has passed rule/identity/card/capture/vortex checks. The T010 geometry has passed the isolated Chromium layout check. A complete browser playthrough of the actual combined site is still needed before treating it as finished.
+Run `npm test` from `play-next/` to test the original Advanced rules and the current V2 surface. Browser inspection of the complete public game, including the 3-card view, pointer controls and mobile animations, remains a separate quality gate.
+
+Next creative milestone: jointly develop the Elfenbein/Obsidian figure families in the top-down world, rather than adding another UI prototype.

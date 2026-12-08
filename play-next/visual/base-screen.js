@@ -1,4 +1,4 @@
-/* PLAY · AFTER AGE / BASE SCREEN V1
+/* PLAY · AFTER AGE / SURFACE V2
    DOM composition only. Never duplicates card state or edits chess logic.
    Original Advanced card inspector stays the same DOM node and render target. */
 (() => {
@@ -25,5 +25,5 @@
   root.removeAttribute('data-details');
 
   // Record this as a visual shell, not a second renderer.
-  root.dataset.playShell = 'v1';
+  root.dataset.playShell = 'v2';
 })();
