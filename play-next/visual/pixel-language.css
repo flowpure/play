@@ -30,7 +30,6 @@ html.play-base {
   --play-void: url("../assets/ui/void-tile.png");
   --play-frame: url("../assets/ui/relic-frame.png");
   --scene-ratio: 1.451041667;
-  --scene-w: calc(var(--bw) * var(--scene-ratio));
 }
 html.play-base body {
   font-family: var(--sans);
@@ -118,9 +117,11 @@ html.play-base.adv .stage,
 html.play-base.play-t010 .stage,
 html.play-base.play-t010.adv .stage {
   --bw: clamp(240px,
-    min(calc((100dvh - 235px) / var(--scene-ratio)),
-        calc((100vw - 410px) / var(--scene-ratio))),
+    min(calc((100dvh - 235px) / 1.451041667),
+        calc((100vw - 410px) / 1.451041667)),
     600px);
+  /* Resolve this on the stage itself: --bw is stage-local, not html-local. */
+  --scene-w: calc(var(--bw) * 1.451041667);
   --fw: 0px;
   width: min(calc(100% - 24px), 1680px);
   min-height: calc(100dvh - 45px);
@@ -551,7 +552,8 @@ html.play-base .play-wip__ok {
   html.play-base.adv .stage,
   html.play-base.play-t010 .stage,
   html.play-base.play-t010.adv .stage {
-    --bw: min(calc((100vw - 38px) / var(--scene-ratio)), calc((100dvh - 215px) / var(--scene-ratio)), 440px);
+    --bw: min(calc((100vw - 38px) / 1.451041667), calc((100dvh - 215px) / 1.451041667), 440px);
+    --scene-w: calc(var(--bw) * 1.451041667);
     display: flex; flex-direction: column;
     align-items: center;
     width: calc(100% - 18px);
