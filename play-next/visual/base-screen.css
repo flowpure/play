@@ -110,6 +110,10 @@ html.play-base .menu {
   border: 1px solid #8a6743; border-radius: 4px;
   box-shadow: 0 10px 24px #100c0abf;
 }
+/* A single material palette in V1; the inherited light/dark toggle would
+   switch legacy pieces of CSS independently of the After Age shell. */
+html.play-base #themeSeg,
+html.play-base #menu > .menu-label:first-child,
 html.play-base .menu-label.adv-only,
 html.play-base #sideSeg { display: none !important; }
 
