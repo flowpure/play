@@ -1,0 +1,230 @@
+/* A04 — exact approved native 240×360 artwork; only layout and live text.
+   Coordinates refer to assets/ui/a04/layout.json. No changes to game state. */
+html.play-base .side.play-sidebar {
+  position:relative; isolation:isolate; display:flex; flex-direction:column;
+  align-items:center; justify-content:flex-start; width:100%; min-width:0;
+  height:calc(100dvh - 56px); min-height:0; padding:0; margin:0;
+  background:none; border:0; border-radius:0; box-shadow:none; overflow:visible;
+}
+html.play-base .side.play-sidebar::before,
+html.play-base .side.play-sidebar::after {display:none!important;}
+html.play-base .play-relic-surface {
+  position:relative; isolation:isolate; flex:none; min-width:0;
+  width:min(100%,calc((100dvh - 56px)*2/3)); aspect-ratio:2/3;
+  container-type:inline-size; color:#43322c;
+  --u:calc(100cqw / 240);
+  --panel-copy:clamp(10px,3.8cqw,18px);
+  --panel-small:clamp(9px,3.1cqw,14px);
+}
+html.play-base .play-relic-surface > .play-relic-art,
+html.play-base .play-relic-surface > .play-a04-insert {
+  position:absolute; display:block; max-width:none; pointer-events:none; user-select:none;
+  image-rendering:crisp-edges; image-rendering:pixelated; z-index:0;
+}
+html.play-base .play-relic-surface > .play-relic-art {inset:0;width:100%;height:100%;}
+html.play-base .play-a04-insert {left:5%;width:90%;}
+html.play-base .play-a04-grave {top:10%;height:48.888888889%;}
+html.play-base .play-a04-vortex {top:60.555555556%;height:17.777777778%;}
+html.play-base .play-a04-detail {top:10%;height:68.333333333%;display:none!important;}
+html.play-base .play-a04-log {top:80%;height:6.111111111%;}
+html.play-base .play-relic-surface.is-detail > .play-a04-grave,
+html.play-base .play-relic-surface.is-detail > .play-a04-vortex {display:none!important;}
+html.play-base .play-relic-surface.is-detail > .play-a04-detail {display:block!important;}
+
+html.play-base .play-relic-surface .play-side-head {
+  position:absolute; left:calc(16 * var(--u)); top:calc(11 * var(--u));
+  width:calc(208 * var(--u)); height:calc(13 * var(--u));
+  min-height:0; padding:0; margin:0; display:flex; justify-content:center;
+  align-items:center; background:none; border:0; z-index:1; pointer-events:none;
+}
+html.play-base .play-relic-surface .play-side-code {display:none;}
+html.play-base .play-relic-surface .play-side-head strong {
+  margin:0; color:#49352f; font:700 clamp(12px,4.6cqw,22px)/1 "Play Pixel",var(--sans);
+}
+html.play-base .play-relic-surface > .play-module {
+  position:absolute; margin:0; padding:0; background:none; border:0;
+  border-radius:0; box-shadow:none; min-width:0;
+}
+html.play-base .play-relic-surface > .play-module:first-of-type {
+  inset:0; display:block; min-height:0; z-index:1; overflow:visible; pointer-events:none;
+}
+html.play-base .play-relic-surface #playInspectorDock,
+html.play-base .play-relic-surface #playDefaultOverview {
+  position:absolute; inset:0; display:block; padding:0; margin:0; min-height:0;
+  overflow:visible; pointer-events:none;
+}
+html.play-base .play-relic-surface #playDefaultOverview[hidden],
+html.play-base .play-relic-surface #playInspectorClose[hidden],
+html.play-base .play-relic-surface #playInspectorDock > .inspect[hidden] {display:none!important;}
+html.play-base .play-relic-surface .play-vault-head,
+html.play-base .play-relic-surface .play-vortex-head {
+  position:absolute; inset:auto; margin:0; padding:0; border:0; background:none;
+  display:flex; align-items:center; justify-content:space-between; gap:0;
+}
+html.play-base .play-relic-surface .play-vault-head {
+  left:calc(21 * var(--u)); top:calc(43 * var(--u));
+  width:calc(198 * var(--u)); height:calc(17 * var(--u));
+}
+html.play-base .play-relic-surface .play-vault-head strong {
+  color:#513b31; font:700 clamp(14px,5.3cqw,25px)/1 "Play Pixel",var(--sans);
+}
+html.play-base .play-relic-surface .play-vault-head small {
+  color:#513b31; font:700 clamp(13px,5cqw,24px)/1 "Play Pixel",var(--sans);
+}
+html.play-base .play-relic-surface #playGraveSummary {
+  position:absolute; left:calc(28 * var(--u)); top:calc(68 * var(--u));
+  width:calc(186 * var(--u)); height:calc(126 * var(--u));
+  display:grid; grid-template-rows:minmax(0,60fr) minmax(0,62fr);
+  gap:calc(4 * var(--u)); min-height:0; padding:0; margin:0;
+  overflow:hidden; background:none; border:0; border-radius:0; box-shadow:none;
+  pointer-events:auto;
+}
+html.play-base .play-relic-surface .play-vault-row {
+  display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start;
+  min-height:0; min-width:0; padding:calc(2 * var(--u)); margin:0;
+  overflow:hidden; text-align:left; color:#48352d; background:none; border:0;
+  border-radius:0; box-shadow:none; cursor:pointer;
+}
+html.play-base .play-relic-surface .play-vault-row + .play-vault-row {border:0;}
+html.play-base .play-relic-surface .play-vault-row:hover {background:#f6dfbd55;}
+html.play-base .play-relic-surface .play-vault-row-head {
+  display:flex; align-items:baseline; gap:4px; justify-content:space-between; color:#48352d;
+}
+html.play-base .play-relic-surface .play-vault-row-head b {font:700 var(--panel-copy)/1.1 var(--sans);color:#553a30;}
+html.play-base .play-relic-surface .play-vault-row-head em {font:600 var(--panel-small)/1.1 var(--sans);color:#684e3e;font-style:normal;}
+html.play-base .play-relic-surface .play-vault-row-pieces {
+  display:flex; flex-wrap:wrap; flex:1 1 auto; min-height:0; padding:calc(2 * var(--u)) 0 0;
+  gap:calc(2 * var(--u)); align-content:flex-start; overflow:auto;
+}
+html.play-base .play-relic-surface .play-fallen-token {
+  display:inline-grid; place-items:center; flex:none;
+  width:calc(19 * var(--u)); height:calc(19 * var(--u));
+  background:#b68e70; border:0; border-radius:0; box-shadow:none; image-rendering:pixelated;
+}
+html.play-base .play-relic-surface .play-fallen-token img,
+html.play-base .play-relic-surface .play-fallen-token .pc {width:90%;height:90%;object-fit:contain;}
+html.play-base .play-relic-surface .play-vault-empty {display:flex;gap:calc(2 * var(--u));opacity:.8;}
+html.play-base .play-relic-surface .play-vault-empty i {
+  display:block; width:calc(16 * var(--u));height:calc(17 * var(--u));
+  background:#b89572; border:0; border-radius:0;
+}
+html.play-base .play-relic-surface .play-vault-more {display:none;}
+html.play-base .play-relic-surface .play-vortex-head {
+  left:calc(23 * var(--u));top:calc(228 * var(--u));
+  width:calc(39 * var(--u));height:calc(43 * var(--u));
+  flex-direction:column;justify-content:center;gap:calc(2 * var(--u));
+}
+html.play-base .play-relic-surface .play-vortex-head strong {
+  color:#c2d5c6;font:700 clamp(8px,2.9cqw,14px)/1 var(--sans);
+}
+html.play-base .play-relic-surface .play-vortex-head small {
+  color:#c1e1d7;font:700 clamp(15px,7cqw,34px)/1 "Play Pixel",var(--sans);
+}
+html.play-base .play-relic-surface #playVortexSummary {
+  position:absolute;left:calc(70 * var(--u));top:calc(228 * var(--u));
+  width:calc(145 * var(--u));height:calc(43 * var(--u));min-height:0;max-height:none;
+  display:flex;align-items:center;margin:0;padding:0;overflow:auto;pointer-events:auto;
+  background:none;border:0;border-radius:0;box-shadow:none;
+}
+html.play-base .play-relic-surface .play-void-status {display:none;}
+html.play-base .play-relic-surface .play-void-pieces {
+  display:flex;flex-wrap:wrap;gap:calc(2 * var(--u));min-height:0;max-height:100%;
+  overflow:auto;align-content:center;
+}
+html.play-base .play-relic-surface .play-void-none {font:600 var(--panel-small)/1.2 var(--sans);color:#bdd4ca;}
+html.play-base .play-relic-surface .play-vortex-token {
+  width:calc(17 * var(--u));height:calc(17 * var(--u));background:#42605f;
+}
+html.play-base .play-relic-surface > .play-module:first-of-type > .play-module-label {display:none;}
+html.play-base .play-relic-surface.is-detail > .play-module:first-of-type > .play-module-label {
+  position:absolute;display:flex;align-items:center;left:calc(25 * var(--u));top:calc(48 * var(--u));
+  width:calc(139 * var(--u));height:calc(16 * var(--u));margin:0;padding:0;min-height:0;
+  color:#513b31;font:700 var(--panel-copy)/1 var(--sans);letter-spacing:0;z-index:3;
+}
+html.play-base .play-relic-surface #playPrimaryLabel {font:inherit;opacity:1;}
+html.play-base .play-relic-surface .play-scan-symbol {display:none;}
+html.play-base .play-relic-surface #playInspectorClose {
+  position:absolute;left:calc(170 * var(--u));top:calc(48 * var(--u));
+  width:calc(45 * var(--u));height:calc(16 * var(--u));display:grid;place-items:center;
+  z-index:4;pointer-events:auto;margin:0;padding:0;background:#b58d6f;color:#392a24;
+  border:0;border-radius:0;box-shadow:none;font:700 var(--panel-small)/1 var(--sans);
+}
+html.play-base .play-relic-surface #playInspectorDock > .inspect,
+html.play-base [data-details="left"] .play-relic-surface #playInspectorDock > .inspect {
+  position:absolute!important;inset:auto!important;left:calc(25 * var(--u))!important;
+  top:calc(70 * var(--u))!important;width:calc(190 * var(--u))!important;
+  height:calc(198 * var(--u))!important;min-height:0;max-height:none;
+  padding:0; margin:0;display:flex;flex-direction:column;align-items:center;gap:calc(3 * var(--u));
+  overflow:auto;pointer-events:auto;background:none;color:#48342a;
+  border:0;border-radius:0;box-shadow:none;
+  --cw: min(100%,calc(142 * var(--u))); --ch:calc(var(--cw)*1.45);
+}
+html.play-base .play-relic-surface #playInspectorDock .inspect .card {flex:none;min-height:0;max-width:100%;}
+html.play-base .play-relic-surface #playInspectorDock .inspect .state,
+html.play-base .play-relic-surface #playInspectorDock .inspect dd {color:#51392c;}
+html.play-base .play-relic-surface #playInspectorDock .inspect dt {color:#774331;}
+html.play-base .play-relic-surface #playInspectorDock .inspect dl {flex:none;}
+html.play-base .play-relic-surface > .play-history-module {
+  position:absolute;left:calc(20 * var(--u));top:calc(292 * var(--u));
+  width:calc(200 * var(--u));height:calc(14 * var(--u));
+  display:flex;flex-direction:row;align-items:center;gap:calc(4 * var(--u));
+  min-height:0;overflow:hidden;z-index:2;
+}
+html.play-base .play-relic-surface .play-history-module > .play-module-label {
+  margin:0;padding:0;min-height:0;flex:none;font:700 var(--panel-small)/1 var(--sans);color:#e3c3a0;
+}
+html.play-base .play-relic-surface .play-history-module .play-faded {display:none;}
+html.play-base .play-relic-surface .moves {
+  flex:1;min-width:0;height:100%;min-height:0;max-height:none;
+  color:#efceb0;font:600 var(--panel-small)/1 var(--sans);overflow:auto;
+}
+html.play-base .play-relic-surface .moves li {height:calc(14 * var(--u));min-height:0;}
+html.play-base .play-relic-surface .moves .m {padding:0 2px;}
+html.play-base .play-relic-surface > .play-controls {
+  position:absolute;left:calc(12 * var(--u));top:calc(315 * var(--u));
+  width:calc(216 * var(--u));height:calc(42 * var(--u));
+  min-height:0;display:flex;flex-direction:column;gap:calc(5 * var(--u));z-index:2;
+}
+html.play-base .play-relic-surface .nav,
+html.play-base .play-relic-surface .actions {
+  display:grid;flex:none;min-height:0;padding:0;margin:0;border:0;
+}
+html.play-base .play-relic-surface .nav {
+  width:calc(215 * var(--u));height:calc(17 * var(--u));
+  grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(5 * var(--u));
+}
+html.play-base .play-relic-surface .actions {
+  width:100%;height:calc(20 * var(--u));
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(8 * var(--u));
+}
+html.play-base .play-relic-surface .nav button,
+html.play-base .play-relic-surface .actions .btn,
+html.play-base .play-relic-surface .actions .btn.undo {
+  min-width:0;width:100%;height:100%;min-height:0;padding:0 calc(3 * var(--u));
+  display:flex;align-items:center;justify-content:center;gap:2px;
+  border:0;border-radius:0;box-shadow:none;color:#49332a;
+  background:transparent var(--a04-image) center / 100% 100% no-repeat;
+  font:700 var(--panel-small)/1 var(--sans);image-rendering:pixelated;
+}
+html.play-base .play-relic-surface .nav button {--a04-image:url("../assets/ui/a04/nav-normal.png");}
+html.play-base .play-relic-surface .nav button:hover:not(:disabled) {--a04-image:url("../assets/ui/a04/nav-hover.png");}
+html.play-base .play-relic-surface .nav button:active:not(:disabled) {--a04-image:url("../assets/ui/a04/nav-pressed.png");}
+html.play-base .play-relic-surface .nav button:disabled {--a04-image:url("../assets/ui/a04/nav-disabled.png");opacity:1;}
+html.play-base .play-relic-surface .actions .btn {--a04-image:url("../assets/ui/a04/action-normal.png");}
+html.play-base .play-relic-surface .actions .btn:hover:not(:disabled) {--a04-image:url("../assets/ui/a04/action-hover.png");}
+html.play-base .play-relic-surface .actions .btn:active:not(:disabled) {--a04-image:url("../assets/ui/a04/action-pressed.png");}
+html.play-base .play-relic-surface .actions .btn:disabled {--a04-image:url("../assets/ui/a04/action-disabled.png");opacity:1;}
+html.play-base .play-relic-surface .nav button:hover,
+html.play-base .play-relic-surface .nav button:active,
+html.play-base .play-relic-surface .actions .btn:hover,
+html.play-base .play-relic-surface .actions .btn:active {
+  background:transparent var(--a04-image) center / 100% 100% no-repeat;transform:none;
+}
+html.play-base .play-relic-surface .nav button svg {width:calc(11 * var(--u));height:auto;}
+html.play-base .play-relic-surface .actions .btn svg {width:calc(9 * var(--u));height:auto;flex:none;}
+html.play-base .play-relic-surface .pips {gap:1px;}
+html.play-base .play-relic-surface .play-empty-hint {margin:0;font:600 var(--panel-small)/1.2 var(--sans);color:inherit;}
+@media(max-width:800px){
+  html.play-base .side.play-sidebar {height:auto;min-height:0;max-width:650px;}
+  html.play-base .play-relic-surface {width:min(100%,500px);}
+}

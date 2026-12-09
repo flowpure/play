@@ -4,13 +4,14 @@
   "version": "0.0.0",
   "description": "PLAY After Age: public browser WIP with original Advanced chess mechanics and new surface",
   "scripts": {
-    "test": "node tests/entry-mode.test.js && node tests/geometry.test.js && node tests/advanced-core.test.js && node tests/visual-integration.test.js && node tests/base-screen.test.js && node tests/surface-v2.test.js",
+    "test": "node tests/entry-mode.test.js && node tests/geometry.test.js && node tests/advanced-core.test.js && node tests/visual-integration.test.js && node tests/base-screen.test.js && node tests/surface-v2.test.js && node tests/sidebar-a04.test.js",
     "test:entry": "node tests/entry-mode.test.js",
     "test:geometry": "node tests/geometry.test.js",
     "test:advanced": "node tests/advanced-core.test.js",
     "test:visual": "node tests/visual-integration.test.js",
     "test:base": "node tests/base-screen.test.js",
     "test:pixel": "node tests/surface-v2.test.js",
-    "test:surface": "node tests/surface-v2.test.js"
+    "test:surface": "node tests/surface-v2.test.js",
+    "test:sidebar": "node tests/sidebar-a04.test.js"
   }
 }

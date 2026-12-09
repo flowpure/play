@@ -1,0 +1,124 @@
+{
+  "native_size": [
+    240,
+    360
+  ],
+  "transparent_shell": true,
+  "regions": {
+    "header": [
+      16,
+      11,
+      208,
+      13
+    ],
+    "graveyard": [
+      12,
+      36,
+      216,
+      176
+    ],
+    "vortex": [
+      12,
+      218,
+      216,
+      64
+    ],
+    "detail": [
+      12,
+      36,
+      216,
+      246
+    ],
+    "move_log": [
+      12,
+      288,
+      216,
+      22
+    ],
+    "nav": [
+      [
+        12,
+        315,
+        50,
+        17
+      ],
+      [
+        67,
+        315,
+        50,
+        17
+      ],
+      [
+        122,
+        315,
+        50,
+        17
+      ],
+      [
+        177,
+        315,
+        50,
+        17
+      ]
+    ],
+    "actions": [
+      [
+        12,
+        337,
+        104,
+        20
+      ],
+      [
+        124,
+        337,
+        104,
+        20
+      ]
+    ]
+  },
+  "content_insets": {
+    "graveyard_title": [
+      9,
+      7,
+      198,
+      17
+    ],
+    "graveyard_own": [
+      16,
+      32,
+      186,
+      60
+    ],
+    "graveyard_other": [
+      16,
+      96,
+      186,
+      62
+    ],
+    "vortex_count": [
+      11,
+      10,
+      39,
+      43
+    ],
+    "vortex_content": [
+      58,
+      10,
+      145,
+      43
+    ],
+    "detail_content": [
+      13,
+      12,
+      190,
+      220
+    ],
+    "log_content": [
+      8,
+      4,
+      200,
+      14
+    ]
+  },
+  "notes": "Each asset is native PNG. Coordinates are x,y,width,height. Content insets relative to corresponding insert. Labels, figures, controls and interaction remain HTML/game state. No text baked into assets."
+}
